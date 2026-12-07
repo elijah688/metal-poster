@@ -43,6 +43,7 @@ func NewServer(g gemini.Client, postersDir string, opts ...Option) http.Handler 
 	mux.Handle("GET /", pageHandler())
 	mux.HandleFunc("POST /api/posters", s.generate)
 	mux.HandleFunc("GET /api/posters/{id}", s.load)
+	mux.HandleFunc("PUT /api/posters/{id}", s.restore)
 	mux.HandleFunc("POST /api/posters/{id}/png", s.savePNG)
 	mux.HandleFunc("POST /api/posters/{id}/regenerate", s.regenerate)
 	mux.HandleFunc("GET /api/spend", s.spend)
@@ -69,6 +70,53 @@ func (s *server) loadPoster(w http.ResponseWriter, r *http.Request) (p poster.Po
 		return p, false
 	}
 	return p, true
+}
+
+// maxPoster caps the body of PUT /api/posters/{id}: the words and two
+// images, base64 in JSON.
+const maxPoster = 64 << 20 // bytes
+
+// restore saves the Poster in the body in place of the saved Poster with
+// the path's {id}. The page's Undo uses it to put back the Poster it showed
+// before a regenerate. It calls no Gemini, so it costs nothing. The path ID
+// wins over any ID in the body, and only a Poster that exists is replaced.
+func (s *server) restore(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.loadPoster(w, r); !ok {
+		return
+	}
+	var p poster.Poster
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxPoster)).Decode(&p); err != nil {
+		writeError(w, http.StatusBadRequest, "The request body is not a valid Poster.")
+		return
+	}
+	p.ID = r.PathValue("id")
+	if msg := checkPoster(p); msg != "" {
+		writeError(w, http.StatusBadRequest, msg)
+		return
+	}
+	if err := s.store.Save(p); err != nil {
+		log.Printf("restore: %v", err)
+		writeError(w, http.StatusInternalServerError, "The Poster could not be saved: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+// checkPoster returns a message for the user if p is not a whole Poster,
+// or "" if it is.
+func checkPoster(p poster.Poster) string {
+	if strings.TrimSpace(p.Band) == "" || strings.TrimSpace(p.Album.Title) == "" {
+		return "The Poster has no Band name or no Album title."
+	}
+	if err := p.Album.Check(); err != nil {
+		return sentence(err.Error())
+	}
+	for _, img := range []poster.Image{p.BandPhoto, p.AlbumCover} {
+		if len(img.Data) == 0 || !strings.HasPrefix(img.MIMEType, "image/") {
+			return "The Poster is missing its Band Photo or its Album Cover."
+		}
+	}
+	return ""
 }
 
 type server struct {
@@ -144,8 +192,8 @@ func (s *server) makePoster(w http.ResponseWriter, r *http.Request, cost spend.C
 	p, err := job(r.Context())
 	if err != nil {
 		log.Printf("gemini: %v", err)
-		status, msg := explain(err)
-		writeError(w, status, msg)
+		status, msg, command := explain(err)
+		writeJSON(w, status, errorBody{Error: msg, Command: command})
 		return
 	}
 	if p, err = save(p); err != nil {
@@ -158,19 +206,27 @@ func (s *server) makePoster(w http.ResponseWriter, r *http.Request, cost spend.C
 
 // explain turns a Studio error into an HTTP status and a message for the
 // user. The known Google Cloud problems say what to do; others say what
-// failed.
-func explain(err error) (int, string) {
+// failed. When the fix is a command to run, command is that command alone,
+// so the page can show it ready to copy; the message ends with it too.
+func explain(err error) (status int, msg, command string) {
 	known := gemini.Known(err)
 	switch known {
 	case nil:
-		return http.StatusBadGateway, "Gemini could not make the Poster: " + err.Error()
+		return http.StatusBadGateway, sentence("Gemini could not make the Poster: " + err.Error()), ""
 	case gemini.ErrNotSignedIn:
-		return http.StatusUnauthorized, capitalize(known.Error())
+		return http.StatusUnauthorized, capitalize(known.Error()), commands[known]
 	case gemini.ErrBusy:
-		return http.StatusServiceUnavailable, capitalize(known.Error())
+		return http.StatusServiceUnavailable, sentence(known.Error()), ""
 	default:
-		return http.StatusInternalServerError, capitalize(known.Error())
+		return http.StatusInternalServerError, capitalize(known.Error()), commands[known]
 	}
+}
+
+// commands are the fixes that the known errors tell the user to run. Each
+// error's text ends with its command, so it gets no full stop.
+var commands = map[error]string{
+	gemini.ErrNotSignedIn: "gcloud auth application-default login",
+	gemini.ErrNoProject:   "gcloud config set project YOUR_PROJECT_ID",
 }
 
 func capitalize(s string) string {
@@ -178,6 +234,16 @@ func capitalize(s string) string {
 		return s
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+// sentence capitalizes s and ends it with a full stop if it has no end
+// mark, so the page can put another sentence after it.
+func sentence(s string) string {
+	s = capitalize(strings.TrimSpace(s))
+	if s == "" || strings.ContainsAny(s[len(s)-1:], ".!?") {
+		return s
+	}
+	return s + "."
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -188,6 +254,13 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	}
 }
 
+// errorBody is the JSON body of every error answer.
+type errorBody struct {
+	Error string `json:"error"`
+	// Command is a command that fixes the error, if there is one.
+	Command string `json:"command,omitempty"`
+}
+
 func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]string{"error": msg})
+	writeJSON(w, status, errorBody{Error: msg})
 }
