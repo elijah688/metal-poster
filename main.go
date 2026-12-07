@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
+	"github.com/elijah688/metal-poster/internal/spend"
 	"github.com/elijah688/metal-poster/internal/web"
 )
 
@@ -29,8 +30,11 @@ func main() {
 
 func run(fake bool, port int, postersDir string) error {
 	var g gemini.Client = gemini.NewVertex()
+	var opts []web.Option
 	if fake {
 		g = gemini.NewFake()
+		// The fake costs nothing, so it adds nothing to today's spend.
+		opts = append(opts, web.WithCosts(spend.Costs{}))
 	}
 
 	// Listen on loopback only. There is no public website (ADR-0002).
@@ -40,7 +44,7 @@ func run(fake bool, port int, postersDir string) error {
 		return err
 	}
 	srv := &http.Server{
-		Handler:           web.NewServer(g, postersDir),
+		Handler:           web.NewServer(g, postersDir, opts...),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	log.Printf("metal-poster: open http://%s", ln.Addr())

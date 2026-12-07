@@ -7,25 +7,44 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
 	"github.com/elijah688/metal-poster/internal/poster"
+	"github.com/elijah688/metal-poster/internal/spend"
 	"github.com/elijah688/metal-poster/internal/store"
 	"github.com/elijah688/metal-poster/internal/studio"
 )
 
 // NewServer returns the app's HTTP handler. It uses g to make Posters and
-// saves each Poster in its own folder under postersDir. The options go to
-// the Studio.
-func NewServer(g gemini.Client, postersDir string, opts ...studio.Option) http.Handler {
-	s := &server{studio: studio.New(g, opts...), store: store.New(postersDir)}
+// saves each Poster in its own folder under postersDir. It keeps today's
+// estimated spend in postersDir/spend.json, unless WithLedger says
+// otherwise.
+func NewServer(g gemini.Client, postersDir string, opts ...Option) http.Handler {
+	c := config{
+		ledger: filepath.Join(postersDir, "spend.json"),
+		now:    time.Now,
+		costs:  spend.DefaultCosts,
+	}
+	for _, o := range opts {
+		o(&c)
+	}
+	ledger := spend.NewLedger(c.ledger, c.now)
+	s := &server{
+		// Meter the raw client, so each billed try is counted.
+		studio: studio.New(spend.Metered(g, ledger, c.costs), c.studio...),
+		store:  store.New(postersDir),
+		ledger: ledger,
+	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /", pageHandler())
 	mux.HandleFunc("POST /api/posters", s.generate)
 	mux.HandleFunc("GET /api/posters/{id}", s.load)
 	mux.HandleFunc("POST /api/posters/{id}/png", s.savePNG)
 	mux.HandleFunc("POST /api/posters/{id}/regenerate", s.regenerate)
+	mux.HandleFunc("GET /api/spend", s.spend)
 	return mux
 }
 
@@ -46,6 +65,7 @@ func (s *server) load(w http.ResponseWriter, r *http.Request) {
 type server struct {
 	studio *studio.Studio
 	store  *store.Store
+	ledger *spend.Ledger
 }
 
 type generateRequest struct {
@@ -58,7 +78,7 @@ func (s *server) generate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "The request body is not valid JSON.")
 		return
 	}
-	s.makePoster(w, r, studio.AllParts,
+	s.makePoster(w, r,
 		func(ctx context.Context) (poster.Poster, error) { return s.studio.Generate(ctx, req.Vibe) },
 		s.store.Create)
 }
@@ -91,7 +111,7 @@ func (s *server) regenerate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "The Poster could not be loaded: "+err.Error())
 		return
 	}
-	s.makePoster(w, r, []studio.Part{req.Part},
+	s.makePoster(w, r,
 		func(ctx context.Context) (poster.Poster, error) {
 			return s.studio.Regenerate(ctx, old, req.Part, req.Vibe)
 		},
@@ -99,16 +119,18 @@ func (s *server) regenerate(w http.ResponseWriter, r *http.Request) {
 }
 
 // makePoster is the one way to Gemini: generate and regenerate both come
-// through here. It runs job, which calls Gemini for the given parts, saves
-// the result with save and writes the saved Poster to w.
+// through here. It runs job, which calls Gemini, saves the result with save
+// and writes the saved Poster to w.
 //
-// The daily spend limit (#9) goes here, before job: it can estimate the
-// cost of parts and refuse the request before Gemini is called.
-func (s *server) makePoster(w http.ResponseWriter, r *http.Request, parts []studio.Part,
+// Once today's estimated spend reaches DailyLimit, it refuses the request
+// before Gemini is called.
+func (s *server) makePoster(w http.ResponseWriter, r *http.Request,
 	job func(context.Context) (poster.Poster, error),
 	save func(poster.Poster) (poster.Poster, error),
 ) {
-	_ = parts // The spend limit (#9) uses parts.
+	if !s.underLimit(w) {
+		return
+	}
 	p, err := job(r.Context())
 	if err != nil {
 		log.Printf("gemini: %v", err)

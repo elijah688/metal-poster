@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -20,11 +21,12 @@ func newServer(t *testing.T, g gemini.Client) *httptest.Server {
 }
 
 // newServerIn starts a server that saves Posters in a temp dir, and returns
-// that dir too.
-func newServerIn(t *testing.T, g gemini.Client) (*httptest.Server, string) {
+// that dir too. The spend ledger goes in another temp dir.
+func newServerIn(t *testing.T, g gemini.Client, opts ...web.Option) (*httptest.Server, string) {
 	t.Helper()
 	dir := t.TempDir()
-	srv := httptest.NewServer(web.NewServer(g, dir))
+	opts = append([]web.Option{web.WithLedger(filepath.Join(t.TempDir(), "spend.json"))}, opts...)
+	srv := httptest.NewServer(web.NewServer(g, dir, opts...))
 	t.Cleanup(srv.Close)
 	return srv, dir
 }
@@ -91,7 +93,8 @@ func TestPageHasAVibeBoxAndAGenerateButton(t *testing.T) {
 		t.Errorf("Content-Type = %q, want text/html", ct)
 	}
 	for _, want := range []string{`id="vibe"`, `id="generate"`, "app.js", `id="download"`, "download.js",
-		`id="regenerate-words"`, `id="regenerate-cover"`, `id="regenerate-photo"`, "regenerate.js"} {
+		`id="regenerate-words"`, `id="regenerate-cover"`, `id="regenerate-photo"`, "regenerate.js",
+		`id="spend"`, "spend.js"} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("page has no %s", want)
 		}

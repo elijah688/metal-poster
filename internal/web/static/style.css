@@ -237,13 +237,17 @@ button.primary:disabled {
   border-radius: 2px;
 }
 
-/* Reserved for today's spend (#9). Sits at the foot of the rail. */
+/* Today's spend (#9). Sits at the foot of the rail; rust at the limit. */
 .spend {
   margin: auto 0 0;
   font-size: 0.9rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
+
+.spend:empty { visibility: hidden; }
+
+.spend.spend-limit { color: var(--rust-poster); }
 
 /* The stage centres the Poster at the largest 2:3 size that fits. */
 
