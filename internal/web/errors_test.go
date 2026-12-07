@@ -10,12 +10,11 @@ import (
 	"time"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
-	"github.com/elijah688/metal-poster/internal/studio"
 	"github.com/elijah688/metal-poster/internal/web"
 )
 
 // fastRetry keeps the busy tests quick.
-var fastRetry = studio.WithRetry(gemini.Retry{Attempts: 4, First: time.Millisecond, Max: 2 * time.Millisecond})
+var fastRetry = web.WithRetry(gemini.Retry{Attempts: 4, First: time.Millisecond, Max: 2 * time.Millisecond})
 
 func newFastServer(t *testing.T, g gemini.Client) *httptest.Server {
 	t.Helper()
