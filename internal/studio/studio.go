@@ -74,3 +74,51 @@ func (s *Studio) Generate(ctx context.Context, vibe string) (poster.Poster, erro
 
 	return poster.Poster{Words: words, BandPhoto: photo, AlbumCover: cover}, nil
 }
+
+// Part is one part of a Poster that can be regenerated on its own.
+type Part string
+
+const (
+	// PartWords is the Band name and the Album title. The Tracklist comes
+	// with them: it belongs to the Album, so a new Album gets new songs.
+	PartWords Part = "words"
+	// PartAlbumCover is the Album Cover.
+	PartAlbumCover Part = "cover"
+	// PartBandPhoto is the Band Photo.
+	PartBandPhoto Part = "photo"
+)
+
+// Valid tells if p is one of the known parts.
+func (p Part) Valid() bool {
+	switch p {
+	case PartWords, PartAlbumCover, PartBandPhoto:
+		return true
+	}
+	return false
+}
+
+// AllParts are the parts that Generate makes.
+var AllParts = []Part{PartWords, PartBandPhoto, PartAlbumCover}
+
+// Regenerate makes part of p again and keeps the other parts. The images use
+// the current words. The Vibe is optional and only steers new words.
+func (s *Studio) Regenerate(ctx context.Context, p poster.Poster, part Part, vibe string) (poster.Poster, error) {
+	var err error
+	switch part {
+	case PartWords:
+		if p.Words, err = s.gemini.Words(ctx, vibe); err != nil {
+			return poster.Poster{}, fmt.Errorf("write the words: %w", err)
+		}
+	case PartAlbumCover:
+		if p.AlbumCover, err = s.gemini.AlbumCover(ctx, p.Words); err != nil {
+			return poster.Poster{}, fmt.Errorf("make the Album Cover: %w", err)
+		}
+	case PartBandPhoto:
+		if p.BandPhoto, err = s.gemini.BandPhoto(ctx, p.Words); err != nil {
+			return poster.Poster{}, fmt.Errorf("make the Band Photo: %w", err)
+		}
+	default:
+		return poster.Poster{}, fmt.Errorf("unknown part %q", part)
+	}
+	return p, nil
+}

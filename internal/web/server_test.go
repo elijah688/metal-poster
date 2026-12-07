@@ -90,7 +90,8 @@ func TestPageHasAVibeBoxAndAGenerateButton(t *testing.T) {
 	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
 		t.Errorf("Content-Type = %q, want text/html", ct)
 	}
-	for _, want := range []string{`id="vibe"`, `id="generate"`, "app.js", `id="download"`, "download.js"} {
+	for _, want := range []string{`id="vibe"`, `id="generate"`, "app.js", `id="download"`, "download.js",
+		`id="regenerate-words"`, `id="regenerate-cover"`, `id="regenerate-photo"`, "regenerate.js"} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("page has no %s", want)
 		}
