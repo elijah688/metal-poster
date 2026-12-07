@@ -60,6 +60,11 @@ typography:
     fontSize: "0.9rem"
     fontWeight: 400
     fontFeature: "tnum"
+  code:
+    fontFamily: "ui-monospace, Menlo, Consolas, monospace"
+    fontSize: "0.85rem"
+    fontWeight: 400
+    lineHeight: 1.35
   body:
     fontFamily: "Archivo Narrow, Arial Narrow, system-ui, sans-serif"
     fontSize: "17px"
@@ -115,7 +120,7 @@ components:
 
 **Creative North Star: "The Label Rep's Wall Award"**
 
-A 90s nu metal record-company award crossed with a grunge-era music-magazine spread. The Poster is the product: a crushed, cold mono Band Photo, a heavy compressed Band name across the top, a real-looking Platinum Disc dead centre with the Album Cover as its label, and the Tracklist set like the back of a sleeve. The app around it is a quiet steel rail that stays out of the Poster's way.
+A 90s nu metal record-company award crossed with a grunge-era music-magazine spread. The Poster is the product: a crushed, cold mono Band Photo, a heavy compressed Band name across the top, a real-looking Platinum Disc in the lower right corner with the Album Cover as its label, and the Tracklist set like the back of a sleeve. The app around it is a quiet steel rail that stays out of the Poster's way.
 
 Grit comes from the subject's own print world: a photo overlaid on itself and desaturated like a cheap print, one fixed grain tile, and a vignette. It never comes from distressed fonts or fake scratches. All words are real type (ADR-0001), sharp at any size, and only Gemini's words appear on the Poster.
 
@@ -133,9 +138,9 @@ The page and the 2400 × 3600 PNG share one layout and one set of drawing functi
 Restrained: tinted near-black neutrals, bone type, and one rust accent that does real jobs.
 
 ### Primary
-- **Rust** (#c4502f): the Generate button. Nothing else in the UI.
+- **Rust** (#c4502f): the one primary button. With no Poster it is Generate; once a Poster is shown it is Download PNG. Nothing else in the UI.
 - **Rust Poster** (#d8643f): the track numbers on the Poster. It is lighter than the UI rust so that it reads on the dark scrim.
-- **Rust Deep** (#9c3b20): Generate while busy.
+- **Rust Deep** (#9c3b20): the primary button while busy.
 
 ### Neutral
 - **Steel Ground** (#0b0d10): page and Poster ground; the colour of the scrims.
@@ -160,7 +165,7 @@ Restrained: tinted near-black neutrals, bone type, and one rust accent that does
 
 ### Hierarchy
 - **Band** (900, fitted up to 560 units, leading 0.86, uppercase): the first thing you see. A long name breaks onto two lines when that sets it at least 15% larger.
-- **Album** (800, fitted up to 150 units, uppercase): sits above a bone hairline over the Tracklist.
+- **Album** (800, fitted up to 150 units, uppercase): sits above a bone hairline over the Tracklist. It shares its row with the disc, so it fits in the room left of the disc, not the full width.
 - **Track** (500, 60 units; numbers 700 in rust; lengths 400 at 80% opacity, tabular): two columns, about 94 units per row. A long title shrinks on its own; it never squeezes.
 - **Wordmark** (900, 2rem, uppercase): the app name in the rail; the page's h1. The Band name is the h2 and the Album title the h3.
 - **Label** (700, 0.82rem, 0.06em tracking, uppercase): field labels and the rail heading.
@@ -173,16 +178,20 @@ Restrained: tinted near-black neutrals, bone type, and one rust accent that does
 
 Desktop: a 19rem rail on the left (sticky, full height) and a stage that centres the Poster at the largest 2:3 size that fits the viewport height. Below 760px the rail stacks on top and the Poster goes full width.
 
-The Poster is a 2400 × 3600 unit canvas. CSS uses `--u: calc(100cqw / 2400)` on the Poster container, so every position is `calc(N * var(--u))` with the same N the canvas uses. Margins are 150 units; the Band name starts at 140; the disc centre is at (1200, 1840) with radius 740; the Album title is at 2660, the rule at 2830 and the Tracklist from 2880.
+The Poster is a 2400 × 3600 unit canvas. CSS uses `--u: calc(100cqw / 2400)` on the Poster container, so every position is `calc(N * var(--u))` with the same N the canvas uses. Margins are 150 units; the Band name starts at 140; the disc has radius 400 and its centre at (1850, 2400): its right edge on the right margin and its foot at 2800, just above the rule; the Album title is at 2660 and stops 80 units left of the disc, the rule at 2830 and the Tracklist from 2880. `Poster.DISC` holds these numbers; the page places the disc element from it, so the screen and the PNG cannot drift.
 
-Rail rhythm: 1.75rem between groups, 0.5rem inside a group. The status line sits under Download PNG, so a message never pushes the buttons down. The spend readout (#9) sits at the foot of the rail.
+### Named Rules
+**The Faces Stay Clear Rule.** The Band Photo prompt puts the band in the centre, so nothing opaque sits over the centre or upper middle of the Poster. The disc lives in the lower right corner, over legs and floor, never over faces.
+
+Rail rhythm: 1.75rem between groups, 0.5rem inside a group. The rail reads top to bottom: Vibe and Generate; then, once a Poster is shown, Download PNG, Back to previous Poster and the regenerate group; then the status box; the spend readout (#9) sits at the foot of the rail. Below 760px the status box docks to the bottom of the screen, so progress, Cancel and errors stay in view while the page is scrolled to the Poster.
 
 ## Elevation & Depth
 
 Flat UI. Depth lives only in the Poster: the disc has a soft radial shadow painted under it, scrims fall off from the top and bottom, and a vignette darkens the corners. The Poster itself floats on the stage with one ambient shadow.
 
 ### Shadow Vocabulary
-- **Poster lift** (`box-shadow: 0 1.5rem 4rem rgba(0,0,0,0.55)` plus a 1px hairline outline): the Poster on the stage only. The outline keeps a dark Poster from melting into the stage.
+- **Poster lift** (`box-shadow: 0 1.5rem 4rem rgba(0,0,0,0.55)` plus a 1px hairline outline): the Poster on the stage. The outline keeps a dark Poster from melting into the stage.
+- **Status dock** (`box-shadow: 0 -0.75rem 2rem rgba(0,0,0,0.55)` plus a hairline-strong top border): below 760px only, so the docked status box reads as above the Poster it covers.
 - **Disc shadow** (radial gradient, black 75% to 0, offset 50 units down): painted on the art canvas, so it does not turn when the disc spins.
 
 ## Shapes
@@ -193,20 +202,22 @@ Hard edges. Controls use a 2px radius, which reads as square. The only round thi
 
 ### Buttons
 - **Shape:** near-square (2px).
-- **Primary (Generate):** rust fill, display face 900 at 1.6rem, uppercase. Hover lightens to #d65c39. Busy reads "Generating…" on Rust Deep.
-- **Secondary (New words, New Album Cover, New Band Photo, Download PNG):** transparent with a hairline-strong border, label face uppercase. Hover shows a bone border and a #1b1f24 fill. Active nudges down 1px.
-- **Disabled:** every rail button disables while a request or a PNG render runs (`lockControls`).
+- **Primary:** rust fill, display face 900 at 1.6rem, uppercase. Hover lightens to #d65c39. Only one button is primary at a time (`setRank`): Generate while there is no Poster, Download PNG once there is one. Busy Generate reads "Generating…" on Rust Deep.
+- **Secondary (New Poster, Back to previous Poster, New words, New Album Cover, New Band Photo):** transparent with a hairline-strong border, label face uppercase. Hover shows a bone border and a #1b1f24 fill. Active nudges down 1px. Once a Poster is shown, Generate becomes the secondary "New Poster", so a stray click does not spend money on a Poster the user did not mean to replace.
+- **Disabled:** every rail button disables while a request or a PNG render runs (`lockControls`), except the status box's own buttons, so Cancel always works.
 
 ### Inputs / Fields
 - **Style:** steel ground, hairline-strong border, 2px radius, rust caret.
 - **Focus:** the border turns bone. The focus ring elsewhere is a 2px bone outline at 2px offset.
 
 ### Status
-- **Progress:** bone text. The spinning disc is the only motion; there is no second spinner.
-- **Error:** a tinted rust box (error ground, error line) with light text. Errors name the action that failed, the problem and the recovery ("New Album Cover failed. ... The Poster is unchanged.").
+- **Progress:** bone text and a Cancel button (Escape also cancels). The spinning disc is the only motion; there is no second spinner. While busy the Poster's empty-state line hides, so it never says "press Generate" while Gemini works.
+- **Cancel:** aborts the request; the server stops calling Gemini. The copy is honest: "Gemini may still charge for a call it had already started." After a cancelled regenerate the page reloads the saved Poster, in case the cancel came too late.
+- **Error:** a tinted rust box (error ground, error line) with light text, a Retry button that repeats the same request, and Dismiss. Errors are full sentences that name the action that failed, the problem and the recovery ("New Album Cover failed. Gemini is busy, try again in a minute. The Poster is unchanged."). A fix that is a command (`gcloud …`) comes from the server's `command` field and shows in its own code box with Copy command. Focus moves to Retry.
+- **Undo (Back to previous Poster):** the page keeps the Poster it showed before the last Generate or regenerate. After a regenerate it sends the old Poster back with `PUT /api/posters/{id}` (no Gemini call, no cost), so the saved Poster matches the screen. Pressing it again goes forward.
 
 ### Platinum Disc (signature)
-Drawn by `Poster.drawDisc`: a conic platinum sheen, fine concentric grooves, darker gap rings placed by each song's share of the running time, a bright rim, the photo's grain at low strength so the metal looks printed, the Album Cover clipped to a label of 36% radius, and a spindle hole. It spins at 1.6s per turn while Gemini works; with reduced motion it pulses instead.
+Drawn by `Poster.drawDisc`: a conic platinum sheen, fine concentric grooves, darker gap rings placed by each song's share of the running time, a bright rim, the photo's grain at low strength so the metal looks printed, the Album Cover clipped to a label of 36% radius, and a spindle hole. It sits in the lower right corner at radius 400 (see Layout), small enough to leave the Band's faces clear. It spins at 1.6s per turn while Gemini works; with reduced motion it pulses instead.
 
 ## Do's and Don'ts
 

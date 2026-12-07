@@ -18,7 +18,13 @@ const Poster = (() => {
   const RUST = "#d8643f"; // lighter than the UI rust, for contrast on the scrim
   const GROUND = "#0b0d10";
 
-  const DISC = { cx: W / 2, cy: 1840, r: 740, label: 0.36, hole: 20 };
+  // The Platinum Disc sits in the lower right corner, on the type's right
+  // margin, with its foot just above the rule. The Band Photo prompt puts
+  // the faces in the centre, so the disc keeps clear of them.
+  const DISC_R = 400;
+  const DISC = { cx: W - MARGIN - DISC_R, cy: 2800 - DISC_R, r: DISC_R, label: 0.36, hole: 12 };
+  // The Album title stops this far left of the disc.
+  const DISC_GAP = 80;
 
   const FONTS = {
     band: (s) => `900 ${s}px "Big Shoulders Display"`,
@@ -93,12 +99,15 @@ const Poster = (() => {
       size,
     }));
 
+    // The Album title shares its row with the disc, so it fits in the room
+    // left of it.
     const albumText = p.album.title.toLocaleUpperCase();
+    const albumW = DISC.cx - DISC.r - DISC_GAP - MARGIN;
     const album = {
       text: albumText,
       x: MARGIN,
       y: ALBUM.top,
-      size: fit(FONTS.album, albumText, INNER, ALBUM.max),
+      size: fit(FONTS.album, albumText, albumW, ALBUM.max),
     };
 
     const list = p.album.tracklist;
@@ -292,15 +301,15 @@ const Poster = (() => {
       let rad = outer;
       for (let i = 0; i < secs.length - 1; i++) {
         rad -= ((outer - inner) * secs[i]) / total;
-        ctx.lineWidth = 9;
+        ctx.lineWidth = 5;
         ctx.strokeStyle = "rgba(15,18,22,0.5)";
         ctx.beginPath();
         ctx.arc(0, 0, rad, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2;
         ctx.strokeStyle = "rgba(255,255,255,0.5)";
         ctx.beginPath();
-        ctx.arc(0, 0, rad + 6, 0, Math.PI * 2);
+        ctx.arc(0, 0, rad + 4, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
