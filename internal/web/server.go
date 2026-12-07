@@ -37,6 +37,7 @@ func NewServer(g gemini.Client, postersDir string, opts ...Option) http.Handler 
 		studio: studio.New(spend.Metered(g, ledger, c.costs), c.studio...),
 		store:  store.New(postersDir),
 		ledger: ledger,
+		costs:  c.costs,
 	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /", pageHandler())
@@ -66,6 +67,7 @@ type server struct {
 	studio *studio.Studio
 	store  *store.Store
 	ledger *spend.Ledger
+	costs  spend.Costs
 }
 
 type generateRequest struct {
@@ -78,7 +80,7 @@ func (s *server) generate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "The request body is not valid JSON.")
 		return
 	}
-	s.makePoster(w, r,
+	s.makePoster(w, r, s.costs.Poster(),
 		func(ctx context.Context) (poster.Poster, error) { return s.studio.Generate(ctx, req.Vibe) },
 		s.store.Create)
 }
@@ -111,7 +113,11 @@ func (s *server) regenerate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "The Poster could not be loaded: "+err.Error())
 		return
 	}
-	s.makePoster(w, r,
+	cost := s.costs.Image
+	if req.Part == studio.PartWords {
+		cost = s.costs.Words
+	}
+	s.makePoster(w, r, cost,
 		func(ctx context.Context) (poster.Poster, error) {
 			return s.studio.Regenerate(ctx, old, req.Part, req.Vibe)
 		},
@@ -122,16 +128,18 @@ func (s *server) regenerate(w http.ResponseWriter, r *http.Request) {
 // through here. It runs job, which calls Gemini, saves the result with save
 // and writes the saved Poster to w.
 //
-// Once today's estimated spend reaches DailyLimit, it refuses the request
-// before Gemini is called.
-func (s *server) makePoster(w http.ResponseWriter, r *http.Request,
+// cost is the job's estimated cost. If today's spend plus cost would pass
+// DailyLimit, it refuses the request before Gemini is called.
+func (s *server) makePoster(w http.ResponseWriter, r *http.Request, cost spend.Cents,
 	job func(context.Context) (poster.Poster, error),
 	save func(poster.Poster) (poster.Poster, error),
 ) {
-	if !s.underLimit(w) {
+	release, ok := s.reserve(w, cost)
+	if !ok {
 		return
 	}
 	p, err := job(r.Context())
+	release()
 	if err != nil {
 		log.Printf("gemini: %v", err)
 		status, msg := explain(err)

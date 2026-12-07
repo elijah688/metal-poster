@@ -1,6 +1,7 @@
 package web_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
+	"github.com/elijah688/metal-poster/internal/poster"
 	"github.com/elijah688/metal-poster/internal/spend"
 	"github.com/elijah688/metal-poster/internal/web"
 )
@@ -122,6 +124,80 @@ func TestRequestsAreRefusedOnceTodaysSpendReachesFiveDollars(t *testing.T) {
 	}
 	if got := getSpend(t, srv).Spent; got != 5 {
 		t.Errorf("spent = $%v after refusals, want $5", got)
+	}
+}
+
+func TestARequestThatWouldPassFiveDollarsIsRefused(t *testing.T) {
+	fake := gemini.NewFake()
+	srv, _ := newServerIn(t, fake, fakeCosts)
+	generate(t, srv, `{}`)
+	_, p := generate(t, srv, `{}`)
+	if got := getSpend(t, srv).Spent; got != 4 {
+		t.Fatalf("spent = $%v, want $4", got)
+	}
+
+	// A third Poster costs $2, and $4 + $2 passes the limit.
+	status, msg := refusal(t, srv, "/api/posters", `{}`)
+	if status != http.StatusTooManyRequests {
+		t.Errorf("generate: status = %d, want 429", status)
+	}
+	if !strings.Contains(msg, "$5.00") {
+		t.Errorf("message = %q, want it to name the $5.00 limit", msg)
+	}
+	if n := len(fake.Vibes()); n != 2 {
+		t.Errorf("Gemini wrote words %d times, want 2: a refused request must not call Gemini", n)
+	}
+
+	// A new Album Cover costs $0.50, and $4.50 is inside the limit.
+	if resp, _ := regenerate(t, srv, p.ID, `{"part":"cover"}`); resp.StatusCode != http.StatusOK {
+		t.Errorf("new cover: status = %d, want 200", resp.StatusCode)
+	}
+}
+
+// gatedWords is a Gemini client whose Words calls wait until open is
+// closed. A test uses it to keep requests in flight at the same time.
+type gatedWords struct {
+	*gemini.Fake
+	open chan struct{}
+}
+
+func (g gatedWords) Words(ctx context.Context, vibe string) (poster.Words, error) {
+	<-g.open
+	return g.Fake.Words(ctx, vibe)
+}
+
+func TestRequestsAtTheSameTimeCannotTogetherPassFiveDollars(t *testing.T) {
+	g := gatedWords{Fake: gemini.NewFake(), open: make(chan struct{})}
+	srv, _ := newServerIn(t, g, fakeCosts)
+
+	// Three $2 Posters at once: only two fit in $5.
+	statuses := make(chan int, 3)
+	for range 3 {
+		go func() {
+			resp, err := http.Post(srv.URL+"/api/posters", "application/json", strings.NewReader(`{}`))
+			if err != nil {
+				statuses <- 0
+				return
+			}
+			resp.Body.Close()
+			statuses <- resp.StatusCode
+		}()
+	}
+	select {
+	case status := <-statuses:
+		if status != http.StatusTooManyRequests {
+			t.Errorf("first answer: status = %d, want 429", status)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("no request was refused while three were in flight")
+	}
+	close(g.open)
+	for range 2 {
+		<-statuses
+	}
+
+	if got := getSpend(t, srv).Spent; got > 5 {
+		t.Errorf("spent = $%v, want no more than $5", got)
 	}
 }
 

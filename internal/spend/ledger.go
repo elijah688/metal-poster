@@ -31,6 +31,7 @@ type Ledger struct {
 	mu     sync.Mutex
 	loaded bool
 	entry  entry
+	held   Cents // the cost of the jobs in flight, from Reserve
 }
 
 // entry is the content of the ledger file.
@@ -53,6 +54,31 @@ func (l *Ledger) Today() (day string, spent Cents, err error) {
 		return "", 0, err
 	}
 	return l.entry.Day, l.entry.Cents, nil
+}
+
+// Reserve holds cost for a job that is about to call Gemini, so that jobs
+// at the same time cannot together pass limit. It refuses (ok is false)
+// when today's spend, plus the cost that other jobs hold, plus cost would
+// pass limit. spent is today's spend so far. After ok, call release when
+// the job ends. The job records what it really spends with Add.
+func (l *Ledger) Reserve(cost, limit Cents) (release func(), spent Cents, ok bool, err error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if err := l.sync(); err != nil {
+		return nil, 0, false, err
+	}
+	if l.entry.Cents+l.held+cost > limit {
+		return nil, l.entry.Cents, false, nil
+	}
+	l.held += cost
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			l.mu.Lock()
+			defer l.mu.Unlock()
+			l.held -= cost
+		})
+	}, l.entry.Cents, true, nil
 }
 
 // Add records c spent today and saves the ledger.

@@ -19,6 +19,9 @@ type Costs struct {
 // the words and $0.134 for each image.
 var DefaultCosts = Costs{Words: 3, Image: 14}
 
+// Poster is the estimated cost of a whole Poster: the words and two images.
+func (c Costs) Poster() Cents { return c.Words + 2*c.Image }
+
 // Metered returns a Client that records the cost of each call to c in l.
 // Wrap the raw client, so each retry is counted on its own.
 //
