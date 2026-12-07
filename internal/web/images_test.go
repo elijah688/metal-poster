@@ -105,6 +105,33 @@ func TestGenerateRetriesTheImagesWhenGeminiIsBusy(t *testing.T) {
 	}
 }
 
+func TestRegenerateRetriesAnImageWhenGeminiIsBusy(t *testing.T) {
+	for _, c := range []struct {
+		part  string
+		fail  func(*gemini.Fake)
+		calls func(*gemini.Fake) int
+	}{
+		{"photo", func(f *gemini.Fake) { f.FailBandPhoto(gemini.ErrBusy, 1) }, (*gemini.Fake).BandPhotoCalls},
+		{"cover", func(f *gemini.Fake) { f.FailAlbumCover(gemini.ErrBusy, 1) }, (*gemini.Fake).AlbumCoverCalls},
+	} {
+		t.Run(c.part, func(t *testing.T) {
+			fake := gemini.NewFake()
+			srv := newFastServer(t, fake)
+			_, old := generate(t, srv, `{}`)
+			c.fail(fake)
+
+			resp, _ := regenerate(t, srv, old.ID, `{"part":"`+c.part+`"}`)
+
+			if resp.StatusCode != http.StatusOK {
+				t.Fatalf("status = %d, want 200", resp.StatusCode)
+			}
+			if got := c.calls(fake); got != 3 {
+				t.Errorf("Gemini got %d calls, want 3 (1 to generate, 1 busy, then OK)", got)
+			}
+		})
+	}
+}
+
 func TestGenerateStopsAtOnceWhenAnImageFails(t *testing.T) {
 	fake := gemini.NewFake()
 	fake.FailAlbumCover(gemini.ErrNotSignedIn, -1)

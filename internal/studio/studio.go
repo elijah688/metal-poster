@@ -110,11 +110,15 @@ func (s *Studio) Regenerate(ctx context.Context, p poster.Poster, part Part, vib
 			return poster.Poster{}, fmt.Errorf("write the words: %w", err)
 		}
 	case PartAlbumCover:
-		if p.AlbumCover, err = s.gemini.AlbumCover(ctx, p.Words); err != nil {
+		if p.AlbumCover, err = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+			return s.gemini.AlbumCover(ctx, p.Words)
+		}); err != nil {
 			return poster.Poster{}, fmt.Errorf("make the Album Cover: %w", err)
 		}
 	case PartBandPhoto:
-		if p.BandPhoto, err = s.gemini.BandPhoto(ctx, p.Words); err != nil {
+		if p.BandPhoto, err = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+			return s.gemini.BandPhoto(ctx, p.Words)
+		}); err != nil {
 			return poster.Poster{}, fmt.Errorf("make the Band Photo: %w", err)
 		}
 	default:
