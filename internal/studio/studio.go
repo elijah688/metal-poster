@@ -23,9 +23,10 @@ type Option func(*Studio)
 // gemini.DefaultRetry.
 func WithRetry(r gemini.Retry) Option { return func(s *Studio) { s.retry = r } }
 
-// New returns a Studio that uses g.
+// New returns a Studio that uses g. It crops every image from g to the
+// layout's shape.
 func New(g gemini.Client, opts ...Option) *Studio {
-	s := &Studio{gemini: g, retry: gemini.DefaultRetry}
+	s := &Studio{gemini: gemini.Cropped(g), retry: gemini.DefaultRetry}
 	for _, o := range opts {
 		o(s)
 	}

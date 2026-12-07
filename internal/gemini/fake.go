@@ -19,6 +19,8 @@ type Fake struct {
 	vibes     []string
 	words     *poster.Words
 	wordsFail failure
+
+	photo, cover *poster.Image
 }
 
 // failure is an error that a Fake method returns for its next n calls.
@@ -92,18 +94,45 @@ func (f *Fake) Words(_ context.Context, vibe string) (poster.Words, error) {
 	}, nil
 }
 
-// BandPhoto returns a dark grey placeholder PNG.
+// SetBandPhoto makes BandPhoto return img in place of the placeholder,
+// for example a JPEG of an odd size.
+func (f *Fake) SetBandPhoto(img poster.Image) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.photo = &img
+}
+
+// SetAlbumCover makes AlbumCover return img in place of the placeholder.
+func (f *Fake) SetAlbumCover(img poster.Image) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.cover = &img
+}
+
+// BandPhoto returns a dark grey 2:3 placeholder PNG, or the picture from
+// SetBandPhoto.
 func (f *Fake) BandPhoto(context.Context, poster.Words) (poster.Image, error) {
-	return placeholder(color.RGBA{0x2a, 0x2a, 0x2e, 0xff})
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.photo != nil {
+		return *f.photo, nil
+	}
+	return placeholder(64, 96, color.RGBA{0x2a, 0x2a, 0x2e, 0xff})
 }
 
-// AlbumCover returns a dark red placeholder PNG.
+// AlbumCover returns a dark red 1:1 placeholder PNG, or the picture from
+// SetAlbumCover.
 func (f *Fake) AlbumCover(context.Context, poster.Words) (poster.Image, error) {
-	return placeholder(color.RGBA{0x5a, 0x10, 0x14, 0xff})
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.cover != nil {
+		return *f.cover, nil
+	}
+	return placeholder(64, 64, color.RGBA{0x5a, 0x10, 0x14, 0xff})
 }
 
-func placeholder(c color.Color) (poster.Image, error) {
-	img := image.NewRGBA(image.Rect(0, 0, 64, 64))
+func placeholder(w, h int, c color.Color) (poster.Image, error) {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	draw.Draw(img, img.Bounds(), image.NewUniform(c), image.Point{}, draw.Src)
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, img); err != nil {
