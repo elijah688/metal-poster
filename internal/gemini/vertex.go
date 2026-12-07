@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"strings"
@@ -35,12 +36,28 @@ const (
 // app starts even when the user is not signed in, the page shows what to
 // run, and the next call works after they sign in.
 type Vertex struct {
+	httpClient *http.Client
+
 	mu     sync.Mutex
 	client *genai.Client
 }
 
+// VertexOption changes how a Vertex client works.
+type VertexOption func(*Vertex)
+
+// WithHTTPClient makes Vertex send its calls with c, and not sign them with
+// the Application Default Credentials. The tests use it to put a fake
+// Vertex AI behind the real client.
+func WithHTTPClient(c *http.Client) VertexOption { return func(v *Vertex) { v.httpClient = c } }
+
 // NewVertex returns a Vertex client.
-func NewVertex() *Vertex { return &Vertex{} }
+func NewVertex(opts ...VertexOption) *Vertex {
+	v := &Vertex{}
+	for _, o := range opts {
+		o(v)
+	}
+	return v
+}
 
 // Words asks Gemini 3.5 Flash for a nu metal Band, its Album title and a
 // Tracklist, steered by the Vibe. The Studio checks the Tracklist rules.
@@ -214,9 +231,10 @@ func (v *Vertex) genai(ctx context.Context) (*genai.Client, error) {
 		return nil, err
 	}
 	c, err := genai.NewClient(ctx, &genai.ClientConfig{
-		Backend:  genai.BackendVertexAI,
-		Project:  project,
-		Location: location,
+		Backend:    genai.BackendVertexAI,
+		Project:    project,
+		Location:   location,
+		HTTPClient: v.httpClient,
 	})
 	if err != nil {
 		return nil, classify(err)
