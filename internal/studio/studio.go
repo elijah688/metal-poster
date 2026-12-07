@@ -36,14 +36,9 @@ func New(g gemini.Client, opts ...Option) *Studio {
 // Generate makes a new Poster. It gets the words first, then the Band Photo
 // and the Album Cover in parallel. The Vibe is optional.
 func (s *Studio) Generate(ctx context.Context, vibe string) (poster.Poster, error) {
-	words, err := gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Words, error) {
-		return s.gemini.Words(ctx, vibe)
-	})
+	words, err := s.words(ctx, vibe)
 	if err != nil {
-		return poster.Poster{}, fmt.Errorf("write the words: %w", err)
-	}
-	if err := words.Album.Check(); err != nil {
-		return poster.Poster{}, fmt.Errorf("Gemini broke the rules: %w", err)
+		return poster.Poster{}, err
 	}
 
 	var (
@@ -75,12 +70,26 @@ func (s *Studio) Generate(ctx context.Context, vibe string) (poster.Poster, erro
 	return poster.Poster{Words: words, BandPhoto: photo, AlbumCover: cover}, nil
 }
 
+// words asks Gemini for the words, retries while Gemini is busy, and checks
+// the Tracklist rules.
+func (s *Studio) words(ctx context.Context, vibe string) (poster.Words, error) {
+	w, err := gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Words, error) {
+		return s.gemini.Words(ctx, vibe)
+	})
+	if err != nil {
+		return poster.Words{}, fmt.Errorf("write the words: %w", err)
+	}
+	if err := w.Album.Check(); err != nil {
+		return poster.Words{}, fmt.Errorf("Gemini broke the rules: %w", err)
+	}
+	return w, nil
+}
+
 // Part is one part of a Poster that can be regenerated on its own.
 type Part string
 
 const (
-	// PartWords is the Band name and the Album title. The Tracklist comes
-	// with them: it belongs to the Album, so a new Album gets new songs.
+	// PartWords is the Band name and the Album title. The Tracklist stays.
 	PartWords Part = "words"
 	// PartAlbumCover is the Album Cover.
 	PartAlbumCover Part = "cover"
@@ -106,9 +115,11 @@ func (s *Studio) Regenerate(ctx context.Context, p poster.Poster, part Part, vib
 	var err error
 	switch part {
 	case PartWords:
-		if p.Words, err = s.gemini.Words(ctx, vibe); err != nil {
-			return poster.Poster{}, fmt.Errorf("write the words: %w", err)
+		w, err := s.words(ctx, vibe)
+		if err != nil {
+			return poster.Poster{}, err
 		}
+		p.Band, p.Album.Title = w.Band, w.Album.Title
 	case PartAlbumCover:
 		if p.AlbumCover, err = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
 			return s.gemini.AlbumCover(ctx, p.Words)

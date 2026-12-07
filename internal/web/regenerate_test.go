@@ -86,9 +86,9 @@ func TestRegenerateWordsKeepsTheImages(t *testing.T) {
 	if got.Album.Title == old.Album.Title {
 		t.Errorf("Album title = %q, want a new Album title", got.Album.Title)
 	}
-	// The Tracklist belongs to the Album, so new words bring a new Tracklist.
-	if reflect.DeepEqual(got.Album.Tracklist, old.Album.Tracklist) {
-		t.Error("Tracklist did not change, want a new Tracklist with the new Album")
+	// New words are only the Band name and the Album title (story 19).
+	if !reflect.DeepEqual(got.Album.Tracklist, old.Album.Tracklist) {
+		t.Error("Tracklist changed, want the same Tracklist")
 	}
 	if !sameImage(got.BandPhoto, old.BandPhoto) {
 		t.Error("Band Photo changed, want the same Band Photo")
@@ -172,5 +172,43 @@ func TestRegenerateRefusesBadInput(t *testing.T) {
 	}
 	if got := load(t, srv, p.ID); !reflect.DeepEqual(got, p) {
 		t.Error("a refused request changed the saved Poster")
+	}
+}
+
+func TestRegenerateWordsRetriesWhenGeminiIsBusy(t *testing.T) {
+	fake := gemini.NewFake()
+	srv := newFastServer(t, fake)
+	_, old := generate(t, srv, `{}`)
+	fake.FailWords(gemini.ErrBusy, 2)
+
+	resp, got := regenerate(t, srv, old.ID, `{"part":"words"}`)
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200 after retries", resp.StatusCode)
+	}
+	if got.Band == old.Band {
+		t.Errorf("Band = %q, want a new Band name", got.Band)
+	}
+	if n := len(fake.Vibes()); n != 4 {
+		t.Errorf("Gemini got %d Words calls, want 4 (1 to generate, 2 busy, then OK)", n)
+	}
+}
+
+func TestRegenerateWordsRejectsATracklistOutsideTheRules(t *testing.T) {
+	fake := gemini.NewFake()
+	srv := newFastServer(t, fake)
+	_, old := generate(t, srv, `{}`)
+	fake.SetWords(wordsWith(tracklist(9, "3:00")))
+
+	status, msg := refusal(t, srv, "/api/posters/"+old.ID+"/regenerate", `{"part":"words"}`)
+
+	if status != http.StatusBadGateway {
+		t.Errorf("status = %d, want 502", status)
+	}
+	if !strings.Contains(msg, "Tracklist") {
+		t.Errorf("error = %q, want it to name the Tracklist", msg)
+	}
+	if got := load(t, srv, old.ID); !reflect.DeepEqual(got, old) {
+		t.Error("a rejected answer changed the saved Poster")
 	}
 }
