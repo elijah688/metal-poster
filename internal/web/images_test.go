@@ -69,6 +69,83 @@ func TestGenerateCropsTheImagesToTheLayout(t *testing.T) {
 	}
 }
 
+// framed returns a w×h PNG that is green inside the centre box and red
+// outside it.
+func framed(t *testing.T, w, h int, centre image.Rectangle) poster.Image {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	draw.Draw(img, img.Bounds(), image.NewUniform(color.RGBA{0xff, 0, 0, 0xff}), image.Point{}, draw.Src)
+	draw.Draw(img, centre, image.NewUniform(color.RGBA{0, 0xff, 0, 0xff}), image.Point{}, draw.Src)
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return poster.Image{MIMEType: "image/png", Data: buf.Bytes()}
+}
+
+func TestGenerateCropsTheCentreOfTheImages(t *testing.T) {
+	fake := gemini.NewFake()
+	// 1500×1200 at 2:3 keeps the middle 800×1200, and 600×1000 at 1:1
+	// keeps the middle 600×600: the green boxes.
+	fake.SetBandPhoto(framed(t, 1500, 1200, image.Rect(350, 0, 1150, 1200)))
+	fake.SetAlbumCover(framed(t, 600, 1000, image.Rect(0, 200, 600, 800)))
+	srv := newServer(t, fake)
+
+	resp, p := generate(t, srv, `{}`)
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	for name, img := range map[string]poster.Image{"Band Photo": p.BandPhoto, "Album Cover": p.AlbumCover} {
+		out, err := png.Decode(bytes.NewReader(img.Data))
+		if err != nil {
+			t.Fatalf("%s is not a PNG: %v", name, err)
+		}
+		b := out.Bounds()
+		for _, pt := range []image.Point{b.Min, {b.Max.X - 1, b.Min.Y}, {b.Min.X, b.Max.Y - 1}, b.Max.Sub(image.Pt(1, 1))} {
+			if r, g, _, _ := out.At(pt.X, pt.Y).RGBA(); r != 0 || g != 0xffff {
+				t.Errorf("%s corner %v is not green: the crop is not centred", name, pt)
+			}
+		}
+	}
+}
+
+func TestGenerateKeepsTheExactRatioForOddSizes(t *testing.T) {
+	fake := gemini.NewFake()
+	// 1000×1000 has no exact 2:3 crop of full height; 666×999 is the
+	// largest. A 64×64 Album Cover is already the right shape.
+	fake.SetBandPhoto(picture(t, 1000, 1000, "image/png"))
+	fake.SetAlbumCover(picture(t, 64, 64, "image/png"))
+	srv := newServer(t, fake)
+
+	resp, p := generate(t, srv, `{}`)
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	if got, want := pngSize(t, "Band Photo", p.BandPhoto), image.Pt(666, 999); got != want {
+		t.Errorf("Band Photo size = %v, want %v", got, want)
+	}
+	if got, want := pngSize(t, "Album Cover", p.AlbumCover), image.Pt(64, 64); got != want {
+		t.Errorf("Album Cover size = %v, want %v", got, want)
+	}
+}
+
+func TestGenerateRefusesAnImageThatIsNotAPicture(t *testing.T) {
+	fake := gemini.NewFake()
+	fake.SetBandPhoto(poster.Image{MIMEType: "image/png", Data: []byte("not a picture")})
+	srv := newServer(t, fake)
+
+	status, msg := errorMessage(t, srv)
+
+	if status != http.StatusBadGateway {
+		t.Errorf("status = %d, want 502", status)
+	}
+	if !strings.Contains(msg, "Band Photo") {
+		t.Errorf("error = %q, want it to name the Band Photo", msg)
+	}
+}
+
 func TestGenerateMakesTheImagesInParallel(t *testing.T) {
 	fake := gemini.NewFake()
 	// Each image call waits for the other to start. One after the other,
