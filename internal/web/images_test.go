@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
 	"github.com/elijah688/metal-poster/internal/poster"
@@ -65,6 +66,20 @@ func TestGenerateCropsTheImagesToTheLayout(t *testing.T) {
 	}
 	if got, want := pngSize(t, "Album Cover", p.AlbumCover), image.Pt(700, 700); got != want {
 		t.Errorf("Album Cover size = %v, want %v (1:1)", got, want)
+	}
+}
+
+func TestGenerateMakesTheImagesInParallel(t *testing.T) {
+	fake := gemini.NewFake()
+	// Each image call waits for the other to start. One after the other,
+	// the first call times out and fails.
+	fake.WaitForBothImages(2 * time.Second)
+	srv := newServer(t, fake)
+
+	resp, _ := generate(t, srv, `{}`)
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200: the images were not made in parallel", resp.StatusCode)
 	}
 }
 

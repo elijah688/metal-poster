@@ -3,11 +3,13 @@ package gemini
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
 	"image/color"
 	"image/draw"
 	"image/png"
 	"sync"
+	"time"
 
 	"github.com/elijah688/metal-poster/internal/poster"
 )
@@ -21,13 +23,15 @@ type Fake struct {
 	wordsFail failure
 
 	photo, cover fakeImage
+	meet         time.Duration // from WaitForBothImages
 }
 
 // fakeImage is the state of one image method of a Fake.
 type fakeImage struct {
-	img   *poster.Image // from SetBandPhoto or SetAlbumCover
-	fail  failure
-	calls int
+	img     *poster.Image // from SetBandPhoto or SetAlbumCover
+	fail    failure
+	calls   int
+	started chan struct{} // closed on the first call, after WaitForBothImages
 }
 
 // failure is an error that a Fake method returns for its next n calls.
@@ -132,6 +136,18 @@ func (f *Fake) FailAlbumCover(err error, n int) {
 	f.cover.fail = failure{err: err, n: n}
 }
 
+// WaitForBothImages makes the first BandPhoto call and the first
+// AlbumCover call each wait until the other has started. If the other does
+// not start within d, the call fails. A test uses it to check that the two
+// images are made in parallel.
+func (f *Fake) WaitForBothImages(d time.Duration) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.meet = d
+	f.photo.started = make(chan struct{})
+	f.cover.started = make(chan struct{})
+}
+
 // BandPhotoCalls returns how many times BandPhoto was called.
 func (f *Fake) BandPhotoCalls() int {
 	f.mu.Lock()
@@ -149,19 +165,36 @@ func (f *Fake) AlbumCoverCalls() int {
 // BandPhoto returns a dark grey 2:3 placeholder PNG, or the picture from
 // SetBandPhoto.
 func (f *Fake) BandPhoto(context.Context, poster.Words) (poster.Image, error) {
-	return f.image(&f.photo, 64, 96, color.RGBA{0x2a, 0x2a, 0x2e, 0xff})
+	return f.image(&f.photo, &f.cover, 64, 96, color.RGBA{0x2a, 0x2a, 0x2e, 0xff})
 }
 
 // AlbumCover returns a dark red 1:1 placeholder PNG, or the picture from
 // SetAlbumCover.
 func (f *Fake) AlbumCover(context.Context, poster.Words) (poster.Image, error) {
-	return f.image(&f.cover, 64, 64, color.RGBA{0x5a, 0x10, 0x14, 0xff})
+	return f.image(&f.cover, &f.photo, 64, 64, color.RGBA{0x5a, 0x10, 0x14, 0xff})
 }
 
-func (f *Fake) image(fi *fakeImage, w, h int, c color.Color) (poster.Image, error) {
+// image is the body of BandPhoto and AlbumCover. fi is the state of the
+// called method, and other is the state of the other image method.
+func (f *Fake) image(fi, other *fakeImage, w, h int, c color.Color) (poster.Image, error) {
+	f.mu.Lock()
+	fi.calls++
+	meet, otherStarted := f.meet, other.started
+	if meet > 0 && fi.calls == 1 {
+		close(fi.started)
+	}
+	f.mu.Unlock()
+
+	if meet > 0 {
+		select {
+		case <-otherStarted:
+		case <-time.After(meet):
+			return poster.Image{}, errors.New("fake: the other image did not start: the images are not made in parallel")
+		}
+	}
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	fi.calls++
 	if err := fi.fail.next(); err != nil {
 		return poster.Image{}, err
 	}
