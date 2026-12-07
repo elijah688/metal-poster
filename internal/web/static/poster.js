@@ -35,10 +35,14 @@ const Poster = (() => {
     length: (s) => `400 ${s}px "Archivo Narrow"`,
   };
 
-  const BAND = { top: 140, max: 560, twoLineMax: 520, leading: 0.86 };
+  // A one-line Band name may grow to max; a name that still does not fill
+  // the width is centred, so the name owns the top of the Poster.
+  const BAND = { top: 140, max: 680, twoLineMax: 560, twoLineBelow: 460, leading: 0.86 };
   const ALBUM = { top: 2660, max: 150 };
   const RULE = { y: 2830, height: 4 };
-  const TRACKS = { top: 2880, row: 94, size: 60, gutter: 120, numW: 92 };
+  // The Tracklist runs from top down to the bottom margin: the rows spread
+  // to fill it, up to maxRow apart.
+  const TRACKS = { top: 2880, bottom: H - MARGIN, maxRow: 128, size: 64, gutter: 120, numW: 96 };
 
   // fontsReady loads every face the Poster uses, so canvas text and
   // measurements use the real fonts. document.fonts.ready alone does not
@@ -83,7 +87,7 @@ const Poster = (() => {
 
     // A long name breaks onto two lines when that sets it much larger.
     const words = band.split(/\s+/);
-    if (words.length > 1 && size < 420) {
+    if (words.length > 1 && size < BAND.twoLineBelow) {
       let best = null;
       for (let i = 1; i < words.length; i++) {
         const two = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
@@ -95,7 +99,7 @@ const Poster = (() => {
 
     const bandLines = lines.map((text, i) => ({
       text,
-      x: MARGIN,
+      x: MARGIN + Math.max(0, (INNER - measure(FONTS.band(size), text).width) / 2),
       y: BAND.top + i * size * BAND.leading,
       size,
     }));
@@ -114,11 +118,14 @@ const Poster = (() => {
     const list = p.album.tracklist;
     const perCol = Math.ceil(list.length / 2);
     const colW = (INNER - TRACKS.gutter) / 2;
+    const rowH = perCol > 1
+      ? Math.min(TRACKS.maxRow, (TRACKS.bottom - TRACKS.top - TRACKS.size) / (perCol - 1))
+      : 0;
     const tracks = list.map((t, i) => {
       const col = Math.floor(i / perCol);
       const row = i % perCol;
       const x = MARGIN + col * (colW + TRACKS.gutter);
-      const y = TRACKS.top + row * TRACKS.row;
+      const y = TRACKS.top + row * rowH;
       const lenW = measure(FONTS.length(TRACKS.size), t.length).width;
       const titleW = colW - TRACKS.numW - lenW - 40;
       return {

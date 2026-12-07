@@ -100,6 +100,36 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && job) cancelJob();
 });
 
+// Example Vibes fill the Vibe box, for a first try.
+for (const example of document.querySelectorAll(".vibe-examples .example")) {
+  example.addEventListener("click", () => {
+    vibe.value = example.textContent;
+    vibe.dispatchEvent(new Event("input", { bubbles: true }));
+    vibe.focus();
+  });
+}
+
+// Shortcuts for a shown Poster: W, C and P make one part again, D
+// downloads. They do nothing while the user types in a field, with a
+// modifier key held, or while the controls are locked.
+const SHORTCUTS = {
+  w: "regenerate-words",
+  c: "regenerate-cover",
+  p: "regenerate-photo",
+  d: "download",
+};
+
+document.addEventListener("keydown", (event) => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  const t = event.target;
+  if (t instanceof Element && t.closest("input, textarea, select, [contenteditable]")) return;
+  const id = SHORTCUTS[event.key.toLowerCase()];
+  const b = id && document.getElementById(id);
+  if (!b || b.disabled || document.getElementById("result").hidden) return;
+  event.preventDefault();
+  b.click();
+});
+
 // The status box. setStatus shows text in it: kind is "busy" for progress,
 // "error" for a failure, "note" for a result to read, or empty to clear it.
 // opts.retry adds a Retry button and opts.command a command to copy.
@@ -139,6 +169,31 @@ function setStatus(text, kind = "", opts = {}) {
   statusActions.copy.hidden = !command;
   statusActions.copy.textContent = "Copy command";
   statusActions.dismiss.hidden = kind === "busy" || !text;
+  setClock(kind === "busy" && opts.cancel);
+}
+
+// The elapsed time of a running request, next to Cancel. It is
+// aria-hidden: the status text already says what runs, and a reader does
+// not need a new number each second.
+const elapsed = document.getElementById("status-elapsed");
+let clock = null;
+
+function setClock(on) {
+  if (!on) {
+    clearInterval(clock);
+    clock = null;
+    elapsed.hidden = true;
+    return;
+  }
+  if (clock) return;
+  const start = Date.now();
+  const tick = () => {
+    const s = Math.floor((Date.now() - start) / 1000);
+    elapsed.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  tick();
+  elapsed.hidden = false;
+  clock = setInterval(tick, 1000);
 }
 
 // showError shows "failed" plus the reason in err, with what stays the
@@ -204,10 +259,13 @@ function failText(err) {
 }
 
 // lockControls disables every control in the rail, except the status box's
-// own buttons (Cancel must work while busy).
+// own buttons (Cancel must work while busy). It only locks while the app
+// works, so a locked button shows the progress cursor (style.css).
 function lockControls(locked) {
   for (const b of document.querySelectorAll(".rail button:not(.status-action)")) b.disabled = locked;
   vibe.readOnly = locked;
+  if (locked) document.body.dataset.working = "";
+  else delete document.body.dataset.working;
 }
 
 // setBusy spins the Platinum Disc and disables every control while the
