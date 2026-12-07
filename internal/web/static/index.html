@@ -16,21 +16,28 @@
       <form id="controls">
         <label for="vibe">Vibe <span class="hint">optional</span></label>
         <input id="vibe" name="vibe" type="text" maxlength="120" autocomplete="off" placeholder="Leave blank and Gemini picks">
+        <div class="vibe-examples" role="group" aria-label="Example Vibes">
+          <button type="button" class="example">Laundromat, 1999</button>
+          <button type="button" class="example">Skate park, 3am</button>
+          <button type="button" class="example">Sirens and scratching</button>
+        </div>
         <button id="generate" class="primary" type="submit">Generate</button>
       </form>
 
       <div id="result" class="result" hidden>
         <div class="result-actions">
-          <button id="download" class="download" type="button">Download PNG</button>
+          <button id="download" class="download" type="button" aria-keyshortcuts="D">Download PNG<kbd class="key" aria-hidden="true">D</kbd></button>
           <button id="undo" type="button" hidden>Back to previous Poster</button>
         </div>
 
         <section id="regenerate" class="parts" aria-labelledby="parts-title">
           <p id="parts-title" class="rail-heading">Make one part again</p>
+          <p id="poster-vibe" class="poster-vibe"></p>
+          <p id="vibe-changed" class="vibe-changed" hidden>The Vibe box has changed. New words keep this Poster’s Vibe; New Poster uses the box.</p>
           <div class="part-buttons">
-            <button id="regenerate-words" type="button" data-part="words">New words</button>
-            <button id="regenerate-cover" type="button" data-part="cover">New Album Cover</button>
-            <button id="regenerate-photo" type="button" data-part="photo">New Band Photo</button>
+            <button id="regenerate-words" type="button" data-part="words" aria-label="New words" aria-keyshortcuts="W"><span class="label-long">New words</span><span class="label-short">Words</span><kbd class="key" aria-hidden="true">W</kbd></button>
+            <button id="regenerate-cover" type="button" data-part="cover" aria-label="New Album Cover" aria-keyshortcuts="C"><span class="label-long">New Album Cover</span><span class="label-short">Cover</span><kbd class="key" aria-hidden="true">C</kbd></button>
+            <button id="regenerate-photo" type="button" data-part="photo" aria-label="New Band Photo" aria-keyshortcuts="P"><span class="label-long">New Band Photo</span><span class="label-short">Photo</span><kbd class="key" aria-hidden="true">P</kbd></button>
           </div>
         </section>
       </div>
@@ -42,6 +49,7 @@
           <button id="status-retry" class="status-action" type="button" hidden>Retry</button>
           <button id="status-copy" class="status-action" type="button" hidden>Copy command</button>
           <button id="status-dismiss" class="status-action quiet" type="button" hidden>Dismiss</button>
+          <span id="status-elapsed" class="status-elapsed" aria-hidden="true" hidden></span>
         </div>
       </div>
 

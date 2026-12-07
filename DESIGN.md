@@ -21,7 +21,7 @@ colors:
 typography:
   band:
     fontFamily: "Big Shoulders Display, Arial Narrow, sans-serif"
-    fontSize: "560 Poster units max (fit to width; two lines at 520 max)"
+    fontSize: "680 Poster units max (fit to width, centred; two lines at 560 max)"
     fontWeight: 900
     lineHeight: 0.86
     letterSpacing: "0em"
@@ -32,7 +32,7 @@ typography:
     lineHeight: 1
   track:
     fontFamily: "Archivo Narrow, Arial Narrow, sans-serif"
-    fontSize: "60 Poster units"
+    fontSize: "64 Poster units"
     fontWeight: 500
     lineHeight: 1
     fontFeature: "tnum"
@@ -164,7 +164,7 @@ Restrained: tinted near-black neutrals, bone type, and one rust accent that does
 **Character:** an industrial, compressed poster face for names, against a narrow, sturdy grotesque that reads like sleeve credits.
 
 ### Hierarchy
-- **Band** (900, fitted up to 560 units, leading 0.86, uppercase): the first thing you see. A long name breaks onto two lines when that sets it at least 15% larger.
+- **Band** (900, fitted up to 680 units, leading 0.86, uppercase): the first thing you see, and it owns the width. A name that is under 460 units on one line breaks onto two lines (up to 560) when that sets it at least 15% larger. A line that does not fill the width at its cap is centred, so the top never reads lopsided.
 - **Album** (800, fitted up to 150 units, uppercase): sits above a bone hairline over the Tracklist. It shares its row with the disc, so it fits in the room left of the disc, not the full width.
 - **Track** (500, 60 units; numbers 700 in rust; lengths 400 at 80% opacity, tabular): two columns, about 94 units per row. A long title shrinks on its own; it never squeezes.
 - **Wordmark** (900, 2rem, uppercase): the app name in the rail; the page's h1. The Band name is the h2 and the Album title the h3.
@@ -178,9 +178,9 @@ Restrained: tinted near-black neutrals, bone type, and one rust accent that does
 
 Desktop: a 19rem rail on the left (sticky, full height) and a stage that centres the Poster at the largest 2:3 size that fits the viewport height. Below 760px the rail stacks on top and the Poster goes full width.
 
-The Poster is a 2400 × 3600 unit canvas. CSS uses `--u: calc(100cqw / 2400)` on the Poster container, so every position is `calc(N * var(--u))` with the same N the canvas uses. Margins are 150 units; the Band name starts at 140; the disc has radius 400 and its centre at (1850, 2400): its right edge on the right margin and its foot at 2800, just above the rule; the Album title is at 2660 and stops 80 units left of the disc, the rule at 2830 and the Tracklist from 2880. `Poster.DISC` holds these numbers; the page places the disc element from it, so the screen and the PNG cannot drift.
+The Poster is a 2400 × 3600 unit canvas. CSS uses `--u: calc(100cqw / 2400)` on the Poster container, so every position is `calc(N * var(--u))` with the same N the canvas uses. Margins are 150 units; the Band name starts at 140; the disc has radius 400 and its centre at (1850, 2400): its right edge on the right margin and its foot at 2800, just above the rule; the Album title is at 2660 and stops 80 units left of the disc, the rule at 2830 and the Tracklist from 2880 down to the bottom margin (3450): its rows spread to fill that space, at most 128 units apart, so no empty band is left under it. `Poster.DISC` holds these numbers; the page places the disc element from it, so the screen and the PNG cannot drift.
 
-Rail rhythm: 1.75rem between groups, 0.5rem inside a group. The rail reads top to bottom: Vibe and Generate; then, once a Poster is shown, Download PNG, Back to previous Poster and the regenerate group; then the status box; the spend readout (#9) sits at the foot of the rail. Below 760px the status box docks to the bottom of the screen, so progress, Cancel and errors stay in view while the page is scrolled to the Poster.
+Rail rhythm: 1.75rem between groups, 0.5rem inside a group. The rail reads top to bottom: Vibe, three example Vibes and Generate; then, once a Poster is shown, Download PNG, Back to previous Poster and the regenerate group; then the status box; the spend readout (#9) sits at the foot of the rail. Below 760px the status box docks to the bottom of the screen, so progress, Cancel and errors stay in view while the page is scrolled to the Poster.
 
 ### Named Rules
 **The Faces Stay Clear Rule.** The Band Photo prompt puts the band in the lower two thirds with empty space above, so the faces land in the middle of the Poster. Nothing opaque sits over the middle band of the Poster. The disc lives in the lower right corner, over legs and floor, never over faces.
@@ -204,14 +204,20 @@ Hard edges. Controls use a 2px radius, which reads as square. The only round thi
 - **Shape:** near-square (2px).
 - **Primary:** rust fill, display face 900 at 1.6rem, uppercase. Hover lightens to #d65c39. Only one button is primary at a time (`setRank`): Generate while there is no Poster, Download PNG once there is one. Busy Generate reads "Generating…" on Rust Deep.
 - **Secondary (New Poster, Back to previous Poster, New words, New Album Cover, New Band Photo):** transparent with a hairline-strong border, label face uppercase. Hover shows a bone border and a #1b1f24 fill. Active nudges down 1px. Once a Poster is shown, Generate becomes the secondary "New Poster", so a stray click does not spend money on a Poster the user did not mean to replace.
-- **Disabled:** every rail button disables while a request or a PNG render runs (`lockControls`), except the status box's own buttons, so Cancel always works.
+- **Disabled:** every rail button disables while a request or a PNG render runs (`lockControls`), except the status box's own buttons, so Cancel always works. A disabled button shows `cursor: progress` only while the app works (`body[data-working]`); otherwise `not-allowed`.
+- **Regenerate labels:** "New words", "New Album Cover", "New Band Photo" on desktop; below 760px the three sit in one row as "Words", "Cover", "Photo" under the "Make one part again" heading (the full name stays the accessible name).
+- **Shortcuts:** with a Poster shown, W, C and P make one part again and D downloads. Each button shows its key as a small hairline `kbd` at its right edge; the hints hide on touch screens and below 760px. Keys do nothing while focus is in a field, with a modifier held, or while the rail is locked.
+- **Example Vibes:** three quiet hairline chips under the Vibe box (label face, sentence case, ink-2). A click fills the box and focuses it. They are original phrases, not real bands.
+
+### Poster's Vibe
+The Vibe that made the Poster is saved with it (`vibe.txt` in its folder) and shown under "Make one part again" ("Vibe: “…”" or "Vibe: Gemini picked."). New words use that saved Vibe, not the box. When the box no longer matches, a hairline rust-line note says so: "The Vibe box has changed. New words keep this Poster’s Vibe; New Poster uses the box."
 
 ### Inputs / Fields
 - **Style:** steel ground, hairline-strong border, 2px radius, rust caret.
 - **Focus:** the border turns bone. The focus ring elsewhere is a 2px bone outline at 2px offset.
 
 ### Status
-- **Progress:** bone text and a Cancel button (Escape also cancels). The spinning disc is the only motion; there is no second spinner. While busy the Poster's empty-state line hides, so it never says "press Generate" while Gemini works.
+- **Progress:** bone text, a Cancel button (Escape also cancels) and the elapsed time (m:ss, tabular, ink-2) at the right of the Cancel row. The clock is `aria-hidden`, so a screen reader is not told a new number each second. The spinning disc is the only motion; there is no second spinner. While busy the Poster's empty-state line hides, so it never says "press Generate" while Gemini works.
 - **Cancel:** aborts the request; the server stops calling Gemini. The copy is honest: "Gemini may still charge for a call it had already started." After a cancelled regenerate the page reloads the saved Poster, in case the cancel came too late.
 - **Error:** a tinted rust box (error ground, error line) with light text, a Retry button that repeats the same request, and Dismiss. Errors are full sentences that name the action that failed, the problem and the recovery ("New Album Cover failed. Gemini is busy, try again in a minute. The Poster is unchanged."). A fix that is a command (`gcloud …`) comes from the server's `command` field and shows in its own code box with Copy command. Focus moves to Retry.
 - **Undo (Back to previous Poster):** the page keeps the Poster it showed before the last Generate or regenerate. After a regenerate it sends the old Poster back with `PUT /api/posters/{id}` (no Gemini call, no cost), so the saved Poster matches the screen. Pressing it again goes forward.
