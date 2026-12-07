@@ -2,7 +2,6 @@
 package main
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -29,10 +28,10 @@ func main() {
 }
 
 func run(fake bool, port int, postersDir string) error {
-	if !fake {
-		return errors.New("the real Gemini client is not built yet; use `make run-fake`")
+	var g gemini.Client = gemini.NewVertex()
+	if fake {
+		g = gemini.NewFake()
 	}
-	var g gemini.Client = gemini.NewFake()
 
 	// Listen on loopback only. There is no public website (ADR-0002).
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))

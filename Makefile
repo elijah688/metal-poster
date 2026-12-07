@@ -13,7 +13,9 @@ check: vet test build
 
 PORT ?= 7666
 
-# Real Gemini on Vertex AI. Not built yet.
+# Real Gemini on Vertex AI. Uses your gcloud sign-in and active project:
+#   gcloud auth application-default login
+#   gcloud config set project YOUR_PROJECT_ID
 run:
 	go run . -port $(PORT)
 
