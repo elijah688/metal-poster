@@ -22,6 +22,9 @@ import (
 const (
 	location   = "global"
 	wordsModel = "gemini-3.5-flash"
+	imageModel = "gemini-3-pro-image"
+	// 2K costs the same as 1K and fits a 2400×3600 Poster better.
+	imageSize = "2K"
 )
 
 // Vertex is the real Client. It calls Gemini on Vertex AI with the user's
@@ -77,14 +80,83 @@ func (v *Vertex) Words(ctx context.Context, vibe string) (poster.Words, error) {
 	return w, nil
 }
 
-// BandPhoto is not built yet for the real Gemini (issue #10).
-func (v *Vertex) BandPhoto(context.Context, poster.Words) (poster.Image, error) {
-	return poster.Image{}, errors.New("the real Band Photo is not built yet (issue #10); use `make run-fake` to see a full Poster")
+// BandPhoto asks Gemini 3 Pro Image for a 2:3 photo of the Band, with no
+// text in it (ADR-0001). The Studio crops it to the exact shape.
+func (v *Vertex) BandPhoto(ctx context.Context, w poster.Words) (poster.Image, error) {
+	return v.image(ctx, "Band Photo", bandPhotoPrompt(w), BandPhotoRatio)
 }
 
-// AlbumCover is not built yet for the real Gemini (issue #10).
-func (v *Vertex) AlbumCover(context.Context, poster.Words) (poster.Image, error) {
-	return poster.Image{}, errors.New("the real Album Cover is not built yet (issue #10); use `make run-fake` to see a full Poster")
+// AlbumCover asks Gemini 3 Pro Image for 1:1 Album artwork, with no text
+// in it (ADR-0001). The Studio crops it to the exact shape.
+func (v *Vertex) AlbumCover(ctx context.Context, w poster.Words) (poster.Image, error) {
+	return v.image(ctx, "Album Cover", albumCoverPrompt(w), AlbumCoverRatio)
+}
+
+// image makes one picture and returns the first image in the response.
+// Gemini can return JPEG or PNG.
+func (v *Vertex) image(ctx context.Context, name, prompt string, r Ratio) (poster.Image, error) {
+	c, err := v.genai(ctx)
+	if err != nil {
+		return poster.Image{}, err
+	}
+	resp, err := c.Models.GenerateContent(ctx, imageModel, genai.Text(prompt), &genai.GenerateContentConfig{
+		ResponseModalities: []string{"IMAGE"},
+		ImageConfig:        &genai.ImageConfig{AspectRatio: r.String(), ImageSize: imageSize},
+	})
+	if err != nil {
+		return poster.Image{}, classify(err)
+	}
+	var reasons []string
+	for _, cand := range resp.Candidates {
+		if cand.FinishReason != "" {
+			reasons = append(reasons, string(cand.FinishReason))
+		}
+		if cand.Content == nil {
+			continue
+		}
+		for _, p := range cand.Content.Parts {
+			if p.InlineData != nil && len(p.InlineData.Data) > 0 {
+				if u := resp.UsageMetadata; u != nil {
+					log.Printf("gemini: %s, %s, %d bytes (%d tokens in, %d out)",
+						name, p.InlineData.MIMEType, len(p.InlineData.Data), u.PromptTokenCount, u.CandidatesTokenCount)
+				}
+				return poster.Image{MIMEType: p.InlineData.MIMEType, Data: p.InlineData.Data}, nil
+			}
+		}
+	}
+	// No image: Gemini blocked or refused the prompt.
+	if f := resp.PromptFeedback; f != nil && f.BlockReason != "" {
+		reasons = append(reasons, "blocked: "+string(f.BlockReason))
+	}
+	return poster.Image{}, fmt.Errorf("Gemini returned no %s (%s); try again", name, strings.Join(reasons, ", "))
+}
+
+// noText is in every image prompt. The page sets all text (ADR-0001).
+const noText = "Absolutely no text, no letters, no numbers, no logos, no band names, no words and no writing anywhere in the image: " +
+	"not on clothes, signs, instruments, amps, walls or tattoos. Text is added later by a designer."
+
+func bandPhotoPrompt(w poster.Words) string {
+	return fmt.Sprintf("A gritty promo photo of a five-piece nu metal band around the year 2000, shot on 35mm film. "+
+		"The band members stand together in a dim warehouse or industrial basement, looking at the camera, faces lit by harsh flash. "+
+		"Baggy clothes, chains, dreadlocks or spiked hair, piercings, dark and moody, desaturated colours with a cold tint. "+
+		"Original people: they must not look like any real musician. "+
+		"Portrait framing, with the band in the lower two thirds and dark empty space above them. "+
+		"Use this album title only as a hint for the mood; do not write it: %q. %s",
+		w.Album.Title, noText)
+}
+
+func albumCoverPrompt(w poster.Words) string {
+	var titles []string
+	for _, t := range w.Album.Tracklist {
+		titles = append(titles, t.Title)
+	}
+	return fmt.Sprintf("Album cover artwork for a nu metal record from around the year 2000. "+
+		"A striking, surreal, dark image in the style of late-90s alternative metal covers: "+
+		"distorted photography, grainy textures, industrial or organic forms, a strong central subject. "+
+		"Square composition that still reads when cut into a circle. "+
+		"Use the album title and song titles only as hints for the mood; do not write them. "+
+		"Album title: %q. Songs: %s. %s",
+		w.Album.Title, strings.Join(titles, "; "), noText)
 }
 
 func wordsPrompt(vibe string) string {

@@ -23,9 +23,10 @@ type Option func(*Studio)
 // gemini.DefaultRetry.
 func WithRetry(r gemini.Retry) Option { return func(s *Studio) { s.retry = r } }
 
-// New returns a Studio that uses g.
+// New returns a Studio that uses g. It crops every image from g to the
+// layout's shape.
 func New(g gemini.Client, opts ...Option) *Studio {
-	s := &Studio{gemini: g, retry: gemini.DefaultRetry}
+	s := &Studio{gemini: gemini.Cropped(g), retry: gemini.DefaultRetry}
 	for _, o := range opts {
 		o(s)
 	}
@@ -53,11 +54,15 @@ func (s *Studio) Generate(ctx context.Context, vibe string) (poster.Poster, erro
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		photo, photoErr = s.gemini.BandPhoto(ctx, words)
+		photo, photoErr = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+			return s.gemini.BandPhoto(ctx, words)
+		})
 	}()
 	go func() {
 		defer wg.Done()
-		cover, coverErr = s.gemini.AlbumCover(ctx, words)
+		cover, coverErr = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+			return s.gemini.AlbumCover(ctx, words)
+		})
 	}()
 	wg.Wait()
 	if photoErr != nil {
@@ -105,11 +110,15 @@ func (s *Studio) Regenerate(ctx context.Context, p poster.Poster, part Part, vib
 			return poster.Poster{}, fmt.Errorf("write the words: %w", err)
 		}
 	case PartAlbumCover:
-		if p.AlbumCover, err = s.gemini.AlbumCover(ctx, p.Words); err != nil {
+		if p.AlbumCover, err = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+			return s.gemini.AlbumCover(ctx, p.Words)
+		}); err != nil {
 			return poster.Poster{}, fmt.Errorf("make the Album Cover: %w", err)
 		}
 	case PartBandPhoto:
-		if p.BandPhoto, err = s.gemini.BandPhoto(ctx, p.Words); err != nil {
+		if p.BandPhoto, err = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+			return s.gemini.BandPhoto(ctx, p.Words)
+		}); err != nil {
 			return poster.Poster{}, fmt.Errorf("make the Band Photo: %w", err)
 		}
 	default:
