@@ -14,9 +14,14 @@ import (
 
 // Fake is a Client that returns canned words and placeholder images. It
 // makes no network calls. `make run-fake` and the tests both use it.
+//
+// Each call returns other words or another image than the call before, so a
+// regenerated part looks different. The first call of each method always
+// returns the same thing.
 type Fake struct {
-	mu    sync.Mutex
-	vibes []string
+	mu             sync.Mutex
+	vibes          []string
+	photos, covers int
 }
 
 // NewFake returns a Fake.
@@ -29,12 +34,17 @@ func (f *Fake) Vibes() []string {
 	return append([]string(nil), f.vibes...)
 }
 
-// Words returns a canned Band and Album.
+// Words returns a canned Band and Album, in turn from a short list.
 func (f *Fake) Words(_ context.Context, vibe string) (poster.Words, error) {
 	f.mu.Lock()
+	n := len(f.vibes)
 	f.vibes = append(f.vibes, vibe)
 	f.mu.Unlock()
-	return poster.Words{
+	return cannedWords[n%len(cannedWords)], nil
+}
+
+var cannedWords = []poster.Words{
+	{
 		Band: "Rust Hymnal",
 		Album: poster.Album{
 			Title: "Static Communion",
@@ -51,17 +61,50 @@ func (f *Fake) Words(_ context.Context, vibe string) (poster.Words, error) {
 				{Title: "Last Dial Tone", Length: "3:48"},
 			},
 		},
-	}, nil
+	},
+	{
+		Band: "Velvet Shrapnel",
+		Album: poster.Album{
+			Title: "Northbound Exit Wounds",
+			Tracklist: []poster.Track{
+				{Title: "Paper Lungs", Length: "3:05"},
+				{Title: "Halogen", Length: "3:33"},
+				{Title: "Spit the Hook", Length: "2:49"},
+				{Title: "Mother Static", Length: "3:51"},
+				{Title: "Glass Jaw Choir", Length: "3:14"},
+				{Title: "Low Tide Riot", Length: "2:37"},
+				{Title: "Sermon for a Pager", Length: "3:58"},
+				{Title: "Copper Taste", Length: "3:22"},
+				{Title: "Ninth Floor Fever", Length: "3:09"},
+				{Title: "Smother the Radio", Length: "3:44"},
+				{Title: "Ashtray Heaven", Length: "3:30"},
+			},
+		},
+	},
 }
 
-// BandPhoto returns a dark grey placeholder PNG.
+// BandPhoto returns a dark grey placeholder PNG. Each call makes it a
+// little lighter.
 func (f *Fake) BandPhoto(context.Context, poster.Words) (poster.Image, error) {
-	return placeholder(color.RGBA{0x2a, 0x2a, 0x2e, 0xff})
+	n := f.next(&f.photos)
+	return placeholder(color.RGBA{0x2a + n, 0x2a + n, 0x2e + n, 0xff})
 }
 
-// AlbumCover returns a dark red placeholder PNG.
+// AlbumCover returns a dark red placeholder PNG. Each call makes it a
+// little lighter.
 func (f *Fake) AlbumCover(context.Context, poster.Words) (poster.Image, error) {
-	return placeholder(color.RGBA{0x5a, 0x10, 0x14, 0xff})
+	n := f.next(&f.covers)
+	return placeholder(color.RGBA{0x5a + n, 0x10 + n, 0x14 + n, 0xff})
+}
+
+// next counts one more call and returns a shade step: 0 for the first call,
+// then 8, 16 and so on, back to 0 after 8 calls.
+func (f *Fake) next(calls *int) uint8 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	n := *calls
+	*calls++
+	return uint8(n%8) * 8
 }
 
 func placeholder(c color.Color) (poster.Image, error) {

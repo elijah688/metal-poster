@@ -17,6 +17,12 @@
 
     <button id="download" type="button" hidden>Download PNG</button>
 
+    <div id="regenerate" hidden>
+      <button id="regenerate-words" type="button" data-part="words">New words</button>
+      <button id="regenerate-cover" type="button" data-part="cover">New cover</button>
+      <button id="regenerate-photo" type="button" data-part="photo">New photo</button>
+    </div>
+
     <article id="poster" hidden>
       <img id="band-photo" class="band-photo" alt="Band Photo">
       <h1 id="band"></h1>
@@ -29,5 +35,6 @@
   </main>
   <script src="app.js"></script>
   <script src="download.js"></script>
+  <script src="regenerate.js"></script>
 </body>
 </html>
