@@ -20,7 +20,8 @@ const Poster = (() => {
 
   // The Platinum Disc sits in the lower right corner, on the type's right
   // margin, with its foot just above the rule. The Band Photo prompt puts
-  // the faces in the centre, so the disc keeps clear of them.
+  // the band in the lower two thirds, so the faces land in the middle of
+  // the Poster; down here the disc covers only legs and floor.
   const DISC_R = 400;
   const DISC = { cx: W - MARGIN - DISC_R, cy: 2800 - DISC_R, r: DISC_R, label: 0.36, hole: 12 };
   // The Album title stops this far left of the disc.

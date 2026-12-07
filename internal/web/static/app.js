@@ -53,7 +53,8 @@ async function runJob(spec) {
     await showPoster(p);
     setStatus("");
   } catch (err) {
-    if (err.name === "AbortError") {
+    // An abort can also surface as a failed body read, so ask the signal.
+    if (controller.signal.aborted) {
       await cancelled(Boolean(unchanged));
     } else {
       showError(failed, err, unchanged ? "The Poster is unchanged." : "", () => runJob(spec));
@@ -152,6 +153,8 @@ function showError(failed, err, kept, retry) {
     text = [failed, kept, reason].filter(Boolean).join(" ");
   }
   setStatus(text, "error", { retry, command });
+  // On a short window the error can sit below the rail's fold.
+  statusBox.scrollIntoView({ block: "nearest" });
   (retry ? statusActions.retry : statusActions.dismiss).focus({ preventScroll: true });
 }
 
@@ -165,7 +168,7 @@ statusActions.copy.addEventListener("click", async () => {
   } catch {
     const code = status.querySelector("code");
     if (code) window.getSelection().selectAllChildren(code);
-    statusActions.copy.textContent = "Selected: press Ctrl+C";
+    statusActions.copy.textContent = "Selected: copy it with your keyboard";
   }
 });
 
