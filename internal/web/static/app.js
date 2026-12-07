@@ -45,6 +45,7 @@ function showPoster(p) {
     }),
   );
   posterEl.hidden = false;
+  document.dispatchEvent(new CustomEvent("poster", { detail: p }));
 }
 
 function dataURL(img) {
