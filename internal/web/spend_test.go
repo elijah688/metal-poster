@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -170,6 +171,20 @@ func TestTodaysSpendSurvivesARestart(t *testing.T) {
 
 	if got := getSpend(t, second).Spent; got != 2 {
 		t.Errorf("spent = $%v after a restart, want the $2 from before", got)
+	}
+}
+
+func TestABadAnswerFromGeminiStillCosts(t *testing.T) {
+	fake := gemini.NewFake()
+	fake.FailAlbumCover(errors.New("Gemini returned no Album Cover"), -1)
+	srv, _ := newServerIn(t, fake, fakeCosts)
+
+	if resp, _ := generate(t, srv, `{}`); resp.StatusCode == http.StatusOK {
+		t.Fatal("generate: status = 200, want an error")
+	}
+
+	if got := getSpend(t, srv).Spent; got != 2 {
+		t.Errorf("spent = $%v, want $2: Gemini answered each call, so each one is billed", got)
 	}
 }
 

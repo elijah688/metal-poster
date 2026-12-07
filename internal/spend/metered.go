@@ -2,6 +2,7 @@ package spend
 
 import (
 	"context"
+	"errors"
 	"log"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
@@ -19,9 +20,13 @@ type Costs struct {
 var DefaultCosts = Costs{Words: 3, Image: 14}
 
 // Metered returns a Client that records the cost of each call to c in l.
-// Only calls that return a result are recorded: Vertex AI does not bill a
-// busy (429) or failed (5xx) call. Wrap the raw client, so each retry is
-// counted on its own.
+// Wrap the raw client, so each retry is counted on its own.
+//
+// We assume that Vertex AI bills a call once it answers, also when the
+// answer is bad (words that are not JSON, or no image). So every call is
+// recorded, except the calls that Gemini did not answer: ErrBusy (429 or
+// 5xx), ErrNotSignedIn and ErrNoProject. When in doubt, the ledger counts
+// too much, not too little.
 func Metered(c gemini.Client, l *Ledger, costs Costs) gemini.Client {
 	return metered{c: c, l: l, costs: costs}
 }
@@ -51,8 +56,10 @@ func (m metered) AlbumCover(ctx context.Context, w poster.Words) (poster.Image, 
 }
 
 func (m metered) record(callErr error, c Cents) {
-	if callErr != nil {
-		return
+	for _, unbilled := range []error{gemini.ErrBusy, gemini.ErrNotSignedIn, gemini.ErrNoProject} {
+		if errors.Is(callErr, unbilled) {
+			return
+		}
 	}
 	if err := m.l.Add(c); err != nil {
 		// The call is done and paid for; failing it now would waste it.
