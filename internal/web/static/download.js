@@ -28,10 +28,7 @@
         headers: { "Content-Type": "image/png" },
         body: blob,
       });
-      if (!resp.ok) {
-        const body = await resp.json().catch(() => ({}));
-        throw new Error(body.error || `The server answered ${resp.status}.`);
-      }
+      await readBody(resp);
       setStatus("Downloaded. A copy is saved in the Poster's folder.");
     } catch (err) {
       setStatus(`The PNG was not saved. ${failText(err)}`, "error");

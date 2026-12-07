@@ -12,8 +12,7 @@
   async function refresh() {
     try {
       const resp = await fetch("/api/spend");
-      const body = await resp.json();
-      if (!resp.ok) throw new Error(body.error || `The server answered ${resp.status}.`);
+      const body = await readBody(resp);
       el.textContent = `Today: ~$${body.spent.toFixed(2)} of $${body.limit.toFixed(2)}`;
       el.classList.toggle("spend-limit", body.spent >= body.limit);
     } catch {

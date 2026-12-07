@@ -42,8 +42,10 @@ function setStatus(text, kind = "") {
 
 // readBody returns the JSON body of resp, or throws an Error with the
 // server's message. A body that is not JSON (a proxy page) gives a plain
-// message, not a parse error.
+// message, not a parse error. A 204 No Content gives null. All the page's
+// scripts use it.
 async function readBody(resp) {
+  if (resp.status === 204) return null;
   let body = null;
   try {
     body = await resp.json();
