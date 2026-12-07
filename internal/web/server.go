@@ -1,0 +1,55 @@
+// Package web serves the local web API and the built-in page.
+package web
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+
+	"github.com/elijah688/metal-poster/internal/gemini"
+	"github.com/elijah688/metal-poster/internal/studio"
+)
+
+// NewServer returns the app's HTTP handler. It uses g to make Posters.
+func NewServer(g gemini.Client) http.Handler {
+	s := &server{studio: studio.New(g)}
+	mux := http.NewServeMux()
+	mux.Handle("GET /", pageHandler())
+	mux.HandleFunc("POST /api/posters", s.generate)
+	return mux
+}
+
+type server struct {
+	studio *studio.Studio
+}
+
+type generateRequest struct {
+	Vibe string `json:"vibe"`
+}
+
+func (s *server) generate(w http.ResponseWriter, r *http.Request) {
+	var req generateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "The request body is not valid JSON.")
+		return
+	}
+	p, err := s.studio.Generate(r.Context(), req.Vibe)
+	if err != nil {
+		log.Printf("generate: %v", err)
+		writeError(w, http.StatusBadGateway, "Gemini could not make the Poster: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("write response: %v", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
+}

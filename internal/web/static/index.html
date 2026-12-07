@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metal Poster</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <form id="controls">
+      <label for="vibe">Vibe <span class="hint">(optional)</span></label>
+      <input id="vibe" name="vibe" type="text" maxlength="120" placeholder="Leave blank and Gemini picks">
+      <button id="generate" type="submit">Generate</button>
+      <p id="status" role="status"></p>
+    </form>
+
+    <article id="poster" hidden>
+      <img id="band-photo" class="band-photo" alt="Band Photo">
+      <h1 id="band"></h1>
+      <figure class="disc">
+        <img id="album-cover" alt="Album Cover">
+      </figure>
+      <h2 id="album"></h2>
+      <ol id="tracklist"></ol>
+    </article>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

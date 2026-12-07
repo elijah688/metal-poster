@@ -1,0 +1,58 @@
+/* Basic layout for the walking skeleton. The Poster design comes later. */
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #111;
+  color: #eee;
+}
+
+main {
+  max-width: 40rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+#controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+#controls label,
+#status {
+  grid-column: 1 / -1;
+}
+
+.hint {
+  color: #888;
+}
+
+#poster {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  padding: 2rem;
+  overflow: hidden;
+  text-align: center;
+}
+
+.band-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+
+.disc img {
+  width: 40%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+#tracklist {
+  text-align: left;
+  display: inline-block;
+}
