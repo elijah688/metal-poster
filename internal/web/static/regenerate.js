@@ -7,9 +7,7 @@
 (() => {
   const group = document.getElementById("regenerate");
   const buttons = group.querySelectorAll("button[data-part]");
-  const generate = document.getElementById("generate");
   const vibe = document.getElementById("vibe");
-  const status = document.getElementById("status");
   let current = null;
 
   document.addEventListener("poster", (event) => {
@@ -23,9 +21,9 @@
 
   async function regenerate(part) {
     if (!current) return;
-    // Each request saves the whole Poster, so allow only one at a time.
-    setBusy(true);
-    status.textContent = "Regenerating…";
+    // Each request saves the whole Poster, so allow only one at a time:
+    // setBusy (app.js) disables every control until it is done.
+    setBusy(true, LABELS[part]);
     try {
       const resp = await fetch(`/api/posters/${encodeURIComponent(current.id)}/regenerate`, {
         method: "POST",
@@ -36,17 +34,18 @@
       if (!resp.ok) {
         throw new Error(body.error || `The server answered ${resp.status}.`);
       }
-      showPoster(body);
-      status.textContent = "";
+      await showPoster(body);
+      setStatus("");
     } catch (err) {
-      status.textContent = err.message;
+      setStatus(err.message, "error");
     } finally {
       setBusy(false);
     }
   }
 
-  function setBusy(busy) {
-    generate.disabled = busy;
-    for (const button of buttons) button.disabled = busy;
-  }
+  const LABELS = {
+    words: "Gemini is writing new words.",
+    cover: "Gemini is painting a new Album Cover.",
+    photo: "Gemini is painting a new Band Photo.",
+  };
 })();

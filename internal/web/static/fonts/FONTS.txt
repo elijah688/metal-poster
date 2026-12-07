@@ -1,0 +1,13 @@
+Fonts served by the page. Both are licensed under the SIL Open Font License,
+Version 1.1 (https://openfontlicense.org). The files are the Google Fonts
+WOFF2 builds, latin and latin-ext subsets.
+
+Big Shoulders Display
+  Copyright 2019 The Big Shoulders Project Authors
+  (https://github.com/xotypeco/big_shoulders)
+  big-shoulders-display-latin.woff2, big-shoulders-display-latin-ext.woff2
+
+Archivo Narrow
+  Copyright 2017 The Archivo Narrow Project Authors
+  (https://github.com/Omnibus-Type/ArchivoNarrow)
+  archivo-narrow-latin.woff2, archivo-narrow-latin-ext.woff2

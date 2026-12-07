@@ -4,35 +4,50 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Metal Poster</title>
+  <link rel="preload" href="fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/archivo-narrow-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <form id="controls">
-      <label for="vibe">Vibe <span class="hint">(optional)</span></label>
-      <input id="vibe" name="vibe" type="text" maxlength="120" placeholder="Leave blank and Gemini picks">
-      <button id="generate" type="submit">Generate</button>
-      <p id="status" role="status"></p>
-    </form>
+  <div class="app">
+    <aside class="rail">
+      <p class="wordmark">Metal Poster</p>
 
-    <button id="download" type="button" hidden>Download PNG</button>
+      <form id="controls">
+        <label for="vibe">Vibe <span class="hint">optional</span></label>
+        <input id="vibe" name="vibe" type="text" maxlength="120" autocomplete="off" placeholder="Leave blank and Gemini picks">
+        <button id="generate" class="primary" type="submit">Generate</button>
+      </form>
 
-    <div id="regenerate" hidden>
-      <button id="regenerate-words" type="button" data-part="words">New words</button>
-      <button id="regenerate-cover" type="button" data-part="cover">New cover</button>
-      <button id="regenerate-photo" type="button" data-part="photo">New photo</button>
-    </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
 
-    <article id="poster" hidden>
-      <img id="band-photo" class="band-photo" alt="Band Photo">
-      <h1 id="band"></h1>
-      <figure class="disc">
-        <img id="album-cover" alt="Album Cover">
-      </figure>
-      <h2 id="album"></h2>
-      <ol id="tracklist"></ol>
-    </article>
-  </main>
+      <section id="regenerate" class="parts" hidden aria-labelledby="parts-title">
+        <p id="parts-title" class="rail-heading">Make one part again</p>
+        <div class="part-buttons">
+          <button id="regenerate-words" type="button" data-part="words">New words</button>
+          <button id="regenerate-cover" type="button" data-part="cover">New cover</button>
+          <button id="regenerate-photo" type="button" data-part="photo">New photo</button>
+        </div>
+      </section>
+
+      <button id="download" class="download" type="button" hidden>Download PNG</button>
+
+      <p id="spend" class="spend" hidden></p>
+    </aside>
+
+    <main class="stage">
+      <article id="poster" class="poster" data-state="empty" aria-label="Poster">
+        <canvas id="poster-art" class="poster-art" aria-hidden="true"></canvas>
+        <canvas id="poster-disc" class="poster-disc" role="img" aria-label="Platinum Disc"></canvas>
+        <h1 id="band" class="poster-band"></h1>
+        <h2 id="album" class="poster-album"></h2>
+        <div id="rule" class="poster-rule" hidden></div>
+        <ol id="tracklist" class="poster-tracks"></ol>
+        <p class="poster-empty">Type a Vibe, or leave it blank, and press Generate.</p>
+      </article>
+    </main>
+  </div>
+  <script src="poster.js"></script>
   <script src="app.js"></script>
   <script src="download.js"></script>
   <script src="regenerate.js"></script>

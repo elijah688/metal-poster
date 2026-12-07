@@ -4,3 +4,5 @@ graphify-out/
 .claude/settings.json
 .claude/settings.local.json
 /metal-poster
+.impeccable/tmp/
+.impeccable/review/

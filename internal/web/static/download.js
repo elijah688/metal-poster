@@ -8,7 +8,6 @@
   const HEIGHT = 3600;
 
   const button = document.getElementById("download");
-  const status = document.getElementById("status");
   let current = null;
 
   document.addEventListener("poster", (event) => {
@@ -20,7 +19,7 @@
     if (!current) return;
     const p = current;
     button.disabled = true;
-    status.textContent = "Rendering the PNG…";
+    setStatus("Rendering the PNG…", "busy");
     try {
       const blob = await renderPNG(p);
       save(blob, `${fileName(p.band)}-${p.id}.png`);
@@ -33,25 +32,24 @@
         const body = await resp.json().catch(() => ({}));
         throw new Error(body.error || `The server answered ${resp.status}.`);
       }
-      status.textContent = "";
+      setStatus("Downloaded. A copy is saved in the Poster's folder.");
     } catch (err) {
-      status.textContent = `The PNG was not saved: ${err.message}`;
+      setStatus(`The PNG was not saved: ${err.message}`, "error");
     } finally {
       button.disabled = false;
     }
   });
 
   async function renderPNG(p) {
-    const canvas = document.createElement("canvas");
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
-    const ctx = canvas.getContext("2d");
     const [photo, cover] = await Promise.all([
       loadImage(p.bandPhoto),
       loadImage(p.albumCover),
+      Poster.fontsReady(),
     ]);
-    await document.fonts.ready;
-    drawPoster(ctx, p, photo, cover);
+    const canvas = document.createElement("canvas");
+    canvas.width = WIDTH;
+    canvas.height = HEIGHT;
+    drawPoster(canvas.getContext("2d"), p, photo, cover);
     return new Promise((resolve, reject) =>
       canvas.toBlob(
         (b) => (b ? resolve(b) : reject(new Error("The canvas gave no PNG."))),
@@ -60,48 +58,17 @@
     );
   }
 
-  // drawPoster lays out the Poster. It follows the basic layout of the page;
-  // the Poster design (#6) replaces it.
+  // drawPoster draws the Poster at 2400×3600 with the same design as the
+  // page (poster.js). The disc is drawn on its own canvas first, so its
+  // spindle hole cuts through to the photo, as on the page.
   function drawPoster(ctx, p, photo, cover) {
-    ctx.fillStyle = "#111";
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    drawCover(ctx, photo, 0, 0, WIDTH, HEIGHT);
-
-    ctx.fillStyle = "#eee";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.font = "bold 200px system-ui, sans-serif";
-    ctx.fillText(p.band, WIDTH / 2, 160, WIDTH - 240);
-
-    const r = WIDTH * 0.2;
-    const cx = WIDTH / 2;
-    const cy = 1250;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.clip();
-    drawCover(ctx, cover, cx - r, cy - r, r * 2, r * 2);
-    ctx.restore();
-
-    ctx.font = "bold 120px system-ui, sans-serif";
-    ctx.fillText(p.album.title, WIDTH / 2, cy + r + 120, WIDTH - 240);
-
-    ctx.textAlign = "left";
-    ctx.font = "72px system-ui, sans-serif";
-    const left = 600;
-    let y = cy + r + 340;
-    p.album.tracklist.forEach((t, i) => {
-      ctx.fillText(`${i + 1}. ${t.title} ${t.length}`, left, y, WIDTH - left - 120);
-      y += 100;
-    });
-  }
-
-  // drawCover draws img to fill the box, cropped like CSS object-fit: cover.
-  function drawCover(ctx, img, x, y, w, h) {
-    const scale = Math.max(w / img.width, h / img.height);
-    const sw = w / scale;
-    const sh = h / scale;
-    ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+    Poster.drawArt(ctx, photo);
+    const side = Poster.DISC.r * 2;
+    const disc = document.createElement("canvas");
+    disc.width = disc.height = side;
+    Poster.drawDisc(disc.getContext("2d"), cover, p.album.tracklist);
+    ctx.drawImage(disc, Poster.DISC.cx - Poster.DISC.r, Poster.DISC.cy - Poster.DISC.r);
+    Poster.drawWords(ctx, Poster.layoutPoster(p));
   }
 
   function loadImage(img) {
