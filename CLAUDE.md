@@ -17,3 +17,7 @@ Issues are GitHub issues in elijah688/metal-poster. See `docs/agents/issue-track
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
+
+### Specs
+
+Specs live as files in `docs/specs/`. The file is the source of truth. Its tracking issue only links to it. To change a spec, edit the file in a pull request.
