@@ -50,17 +50,25 @@ func NewServer(g gemini.Client, postersDir string, opts ...Option) http.Handler 
 }
 
 func (s *server) load(w http.ResponseWriter, r *http.Request) {
+	if p, ok := s.loadPoster(w, r); ok {
+		writeJSON(w, http.StatusOK, p)
+	}
+}
+
+// loadPoster loads the saved Poster that the request's {id} names. If it
+// cannot, it writes the error to w and ok is false.
+func (s *server) loadPoster(w http.ResponseWriter, r *http.Request) (p poster.Poster, ok bool) {
 	p, err := s.store.Load(r.PathValue("id"))
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "No saved Poster has this ID.")
-		return
+		return p, false
 	}
 	if err != nil {
 		log.Printf("load: %v", err)
 		writeError(w, http.StatusInternalServerError, "The Poster could not be loaded: "+err.Error())
-		return
+		return p, false
 	}
-	writeJSON(w, http.StatusOK, p)
+	return p, true
 }
 
 type server struct {
@@ -86,7 +94,7 @@ func (s *server) generate(w http.ResponseWriter, r *http.Request) {
 }
 
 type regenerateRequest struct {
-	// Part is "words", "cover" or "photo".
+	// Part is one of studio.PartNames.
 	Part studio.Part `json:"part"`
 	// Vibe optionally steers new words. The Vibe is not saved with the
 	// Poster, so the page sends it again.
@@ -100,17 +108,11 @@ func (s *server) regenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !req.Part.Valid() {
-		writeError(w, http.StatusBadRequest, `The part must be "words", "cover" or "photo".`)
+		writeError(w, http.StatusBadRequest, "The part must be "+studio.PartNames()+".")
 		return
 	}
-	old, err := s.store.Load(r.PathValue("id"))
-	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusNotFound, "No saved Poster has this ID.")
-		return
-	}
-	if err != nil {
-		log.Printf("load: %v", err)
-		writeError(w, http.StatusInternalServerError, "The Poster could not be loaded: "+err.Error())
+	old, ok := s.loadPoster(w, r)
+	if !ok {
 		return
 	}
 	cost := s.costs.Image
