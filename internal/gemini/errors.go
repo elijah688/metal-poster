@@ -16,3 +16,15 @@ var (
 	// ErrNoProject means gcloud has no active project.
 	ErrNoProject = errors.New("no Google Cloud project is set. Run: gcloud config set project YOUR_PROJECT_ID")
 )
+
+// Known returns the error above that err wraps, or nil if it wraps none of
+// them. A call that fails with a known error got no answer from Gemini, so
+// it is not billed.
+func Known(err error) error {
+	for _, known := range []error{ErrBusy, ErrNotSignedIn, ErrNoProject} {
+		if errors.Is(err, known) {
+			return known
+		}
+	}
+	return nil
+}

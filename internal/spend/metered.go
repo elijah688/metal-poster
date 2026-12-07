@@ -2,7 +2,6 @@ package spend
 
 import (
 	"context"
-	"errors"
 	"log"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
@@ -59,10 +58,8 @@ func (m metered) AlbumCover(ctx context.Context, w poster.Words) (poster.Image, 
 }
 
 func (m metered) record(callErr error, c Cents) {
-	for _, unbilled := range []error{gemini.ErrBusy, gemini.ErrNotSignedIn, gemini.ErrNoProject} {
-		if errors.Is(callErr, unbilled) {
-			return
-		}
+	if gemini.Known(callErr) != nil {
+		return
 	}
 	if err := m.l.Add(c); err != nil {
 		// The call is done and paid for; failing it now would waste it.

@@ -160,19 +160,17 @@ func (s *server) makePoster(w http.ResponseWriter, r *http.Request, cost spend.C
 // user. The known Google Cloud problems say what to do; others say what
 // failed.
 func explain(err error) (int, string) {
-	for _, known := range []struct {
-		err    error
-		status int
-	}{
-		{gemini.ErrNotSignedIn, http.StatusUnauthorized},
-		{gemini.ErrNoProject, http.StatusInternalServerError},
-		{gemini.ErrBusy, http.StatusServiceUnavailable},
-	} {
-		if errors.Is(err, known.err) {
-			return known.status, capitalize(known.err.Error())
-		}
+	known := gemini.Known(err)
+	switch known {
+	case nil:
+		return http.StatusBadGateway, "Gemini could not make the Poster: " + err.Error()
+	case gemini.ErrNotSignedIn:
+		return http.StatusUnauthorized, capitalize(known.Error())
+	case gemini.ErrBusy:
+		return http.StatusServiceUnavailable, capitalize(known.Error())
+	default:
+		return http.StatusInternalServerError, capitalize(known.Error())
 	}
-	return http.StatusBadGateway, "Gemini could not make the Poster: " + err.Error()
 }
 
 func capitalize(s string) string {
