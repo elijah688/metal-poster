@@ -4,6 +4,8 @@ package studio
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
@@ -49,22 +51,18 @@ func (s *Studio) Generate(ctx context.Context, vibe string) (poster.Poster, erro
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		photo, photoErr = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
-			return s.gemini.BandPhoto(ctx, words)
-		})
+		photo, photoErr = s.bandPhoto(ctx, words)
 	}()
 	go func() {
 		defer wg.Done()
-		cover, coverErr = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
-			return s.gemini.AlbumCover(ctx, words)
-		})
+		cover, coverErr = s.albumCover(ctx, words)
 	}()
 	wg.Wait()
 	if photoErr != nil {
-		return poster.Poster{}, fmt.Errorf("make the Band Photo: %w", photoErr)
+		return poster.Poster{}, photoErr
 	}
 	if coverErr != nil {
-		return poster.Poster{}, fmt.Errorf("make the Album Cover: %w", coverErr)
+		return poster.Poster{}, coverErr
 	}
 
 	return poster.Poster{Words: words, BandPhoto: photo, AlbumCover: cover}, nil
@@ -85,6 +83,29 @@ func (s *Studio) words(ctx context.Context, vibe string) (poster.Words, error) {
 	return w, nil
 }
 
+// bandPhoto asks Gemini for the Band Photo and retries while Gemini is busy.
+func (s *Studio) bandPhoto(ctx context.Context, w poster.Words) (poster.Image, error) {
+	img, err := gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+		return s.gemini.BandPhoto(ctx, w)
+	})
+	if err != nil {
+		return poster.Image{}, fmt.Errorf("make the Band Photo: %w", err)
+	}
+	return img, nil
+}
+
+// albumCover asks Gemini for the Album Cover and retries while Gemini is
+// busy.
+func (s *Studio) albumCover(ctx context.Context, w poster.Words) (poster.Image, error) {
+	img, err := gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+		return s.gemini.AlbumCover(ctx, w)
+	})
+	if err != nil {
+		return poster.Image{}, fmt.Errorf("make the Album Cover: %w", err)
+	}
+	return img, nil
+}
+
 // Part is one part of a Poster that can be regenerated on its own.
 type Part string
 
@@ -97,17 +118,21 @@ const (
 	PartBandPhoto Part = "photo"
 )
 
-// Valid tells if p is one of the known parts.
-func (p Part) Valid() bool {
-	switch p {
-	case PartWords, PartAlbumCover, PartBandPhoto:
-		return true
-	}
-	return false
-}
+// parts are all the Parts, in the order that the page shows them.
+var parts = []Part{PartWords, PartAlbumCover, PartBandPhoto}
 
-// AllParts are the parts that Generate makes.
-var AllParts = []Part{PartWords, PartBandPhoto, PartAlbumCover}
+// Valid tells if p is one of the known parts.
+func (p Part) Valid() bool { return slices.Contains(parts, p) }
+
+// PartNames lists the known parts for a message, for example
+// `"words", "cover" or "photo"`.
+func PartNames() string {
+	q := make([]string, len(parts))
+	for i, p := range parts {
+		q[i] = fmt.Sprintf("%q", p)
+	}
+	return strings.Join(q[:len(q)-1], ", ") + " or " + q[len(q)-1]
+}
 
 // Regenerate makes part of p again and keeps the other parts. The images use
 // the current words. The Vibe is optional and only steers new words.
@@ -115,25 +140,19 @@ func (s *Studio) Regenerate(ctx context.Context, p poster.Poster, part Part, vib
 	var err error
 	switch part {
 	case PartWords:
-		w, err := s.words(ctx, vibe)
-		if err != nil {
-			return poster.Poster{}, err
+		var w poster.Words
+		if w, err = s.words(ctx, vibe); err == nil {
+			p.Band, p.Album.Title = w.Band, w.Album.Title
 		}
-		p.Band, p.Album.Title = w.Band, w.Album.Title
 	case PartAlbumCover:
-		if p.AlbumCover, err = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
-			return s.gemini.AlbumCover(ctx, p.Words)
-		}); err != nil {
-			return poster.Poster{}, fmt.Errorf("make the Album Cover: %w", err)
-		}
+		p.AlbumCover, err = s.albumCover(ctx, p.Words)
 	case PartBandPhoto:
-		if p.BandPhoto, err = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
-			return s.gemini.BandPhoto(ctx, p.Words)
-		}); err != nil {
-			return poster.Poster{}, fmt.Errorf("make the Band Photo: %w", err)
-		}
+		p.BandPhoto, err = s.bandPhoto(ctx, p.Words)
 	default:
-		return poster.Poster{}, fmt.Errorf("unknown part %q", part)
+		err = fmt.Errorf("unknown part %q", part)
+	}
+	if err != nil {
+		return poster.Poster{}, err
 	}
 	return p, nil
 }
