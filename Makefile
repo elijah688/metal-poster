@@ -11,7 +11,7 @@ vet:
 
 check: vet test build
 
-PORT ?= 8080
+PORT ?= 7666
 
 # Real Gemini on Vertex AI. Not built yet.
 run:

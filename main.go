@@ -18,7 +18,7 @@ import (
 
 func main() {
 	fake := flag.Bool("fake", false, "use the fake Gemini: canned words and placeholder images, no network calls")
-	port := flag.Int("port", 8080, "port to listen on; the app listens on 127.0.0.1 only")
+	port := flag.Int("port", 7666, "port to listen on; the app listens on 127.0.0.1 only")
 	flag.Parse()
 
 	if err := run(*fake, *port); err != nil {
