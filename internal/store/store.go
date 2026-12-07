@@ -2,6 +2,7 @@
 // the root dir (posters/ by default), named by the Poster's ID:
 //
 //	posters/<id>/words.json
+//	posters/<id>/vibe.txt        (only if the Poster has a Vibe)
 //	posters/<id>/band-photo.png
 //	posters/<id>/album-cover.png
 //	posters/<id>/poster.png      (after the page sends the downloaded PNG)
@@ -28,6 +29,7 @@ var ErrNotFound = errors.New("no saved Poster has this ID")
 
 const (
 	wordsFile  = "words.json"
+	vibeFile   = "vibe.txt"
 	bandPhoto  = "band-photo"
 	albumCover = "album-cover"
 	pngFile    = "poster.png"
@@ -76,6 +78,9 @@ func (s *Store) Save(p poster.Poster) error {
 	if err := writeFile(filepath.Join(dir, wordsFile), words); err != nil {
 		return err
 	}
+	if err := saveVibe(dir, p.Vibe); err != nil {
+		return err
+	}
 	if err := writeImage(dir, bandPhoto, p.BandPhoto); err != nil {
 		return err
 	}
@@ -99,6 +104,13 @@ func (s *Store) Load(id string) (poster.Poster, error) {
 	if err := json.Unmarshal(raw, &p.Words); err != nil {
 		return poster.Poster{}, fmt.Errorf("decode %s: %w", wordsFile, err)
 	}
+	// A Poster without a Vibe, or one saved before Vibes were kept, has no
+	// vibe file.
+	vibe, err := os.ReadFile(filepath.Join(dir, vibeFile))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return poster.Poster{}, err
+	}
+	p.Vibe = string(vibe)
 	if p.BandPhoto, err = readImage(dir, bandPhoto); err != nil {
 		return poster.Poster{}, err
 	}
@@ -159,6 +171,19 @@ func writeImage(dir, name string, img poster.Image) error {
 		}
 	}
 	return writeFile(filepath.Join(dir, name+ext), img.Data)
+}
+
+// saveVibe writes the Vibe to its file, or removes the file if there is no
+// Vibe.
+func saveVibe(dir, vibe string) error {
+	path := filepath.Join(dir, vibeFile)
+	if vibe == "" {
+		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	return writeFile(path, []byte(vibe))
 }
 
 func readImage(dir, name string) (poster.Image, error) {

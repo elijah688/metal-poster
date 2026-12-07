@@ -139,17 +139,23 @@ func (s *server) generate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "The request body is not valid JSON.")
 		return
 	}
+	vibe := strings.TrimSpace(req.Vibe)
 	s.makePoster(w, r, s.costs.Poster(),
-		func(ctx context.Context) (poster.Poster, error) { return s.studio.Generate(ctx, req.Vibe) },
+		func(ctx context.Context) (poster.Poster, error) {
+			p, err := s.studio.Generate(ctx, vibe)
+			p.Vibe = vibe
+			return p, err
+		},
 		s.store.Create)
 }
 
 type regenerateRequest struct {
 	// Part is one of studio.PartNames.
 	Part studio.Part `json:"part"`
-	// Vibe optionally steers new words. The Vibe is not saved with the
-	// Poster, so the page sends it again.
-	Vibe string `json:"vibe"`
+	// Vibe optionally steers new words. Without it, new words use the Vibe
+	// saved with the Poster. A Vibe given for new words is saved in its
+	// place.
+	Vibe *string `json:"vibe"`
 }
 
 func (s *server) regenerate(w http.ResponseWriter, r *http.Request) {
@@ -170,9 +176,17 @@ func (s *server) regenerate(w http.ResponseWriter, r *http.Request) {
 	if req.Part == studio.PartWords {
 		cost = s.costs.Words
 	}
+	vibe := old.Vibe
+	if req.Vibe != nil {
+		vibe = strings.TrimSpace(*req.Vibe)
+	}
 	s.makePoster(w, r, cost,
 		func(ctx context.Context) (poster.Poster, error) {
-			return s.studio.Regenerate(ctx, old, req.Part, req.Vibe)
+			p, err := s.studio.Regenerate(ctx, old, req.Part, vibe)
+			if req.Part == studio.PartWords {
+				p.Vibe = vibe
+			}
+			return p, err
 		},
 		func(p poster.Poster) (poster.Poster, error) { return p, s.store.Save(p) })
 }
