@@ -128,6 +128,8 @@ func TestRestoreRefusesBadRequests(t *testing.T) {
 	noPhoto.BandPhoto = poster.Image{}
 	notImage := p
 	notImage.AlbumCover.MIMEType = "text/html"
+	gif := p
+	gif.BandPhoto.MIMEType = "image/gif"
 
 	for _, tc := range []struct {
 		name   string
@@ -141,6 +143,7 @@ func TestRestoreRefusesBadRequests(t *testing.T) {
 		{"bad Tracklist", p.ID, mustJSON(t, shortList), http.StatusBadRequest},
 		{"no Band Photo", p.ID, mustJSON(t, noPhoto), http.StatusBadRequest},
 		{"cover not an image", p.ID, mustJSON(t, notImage), http.StatusBadRequest},
+		{"photo of a type the store cannot save", p.ID, mustJSON(t, gif), http.StatusBadRequest},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			resp, _ := restore(t, srv, tc.id, tc.body)
