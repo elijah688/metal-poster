@@ -7,12 +7,14 @@ import (
 	"net/http"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
+	"github.com/elijah688/metal-poster/internal/store"
 	"github.com/elijah688/metal-poster/internal/studio"
 )
 
-// NewServer returns the app's HTTP handler. It uses g to make Posters.
-func NewServer(g gemini.Client) http.Handler {
-	s := &server{studio: studio.New(g)}
+// NewServer returns the app's HTTP handler. It uses g to make Posters and
+// saves each Poster in its own folder under postersDir.
+func NewServer(g gemini.Client, postersDir string) http.Handler {
+	s := &server{studio: studio.New(g), store: store.New(postersDir)}
 	mux := http.NewServeMux()
 	mux.Handle("GET /", pageHandler())
 	mux.HandleFunc("POST /api/posters", s.generate)
@@ -21,6 +23,7 @@ func NewServer(g gemini.Client) http.Handler {
 
 type server struct {
 	studio *studio.Studio
+	store  *store.Store
 }
 
 type generateRequest struct {
@@ -37,6 +40,11 @@ func (s *server) generate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Printf("generate: %v", err)
 		writeError(w, http.StatusBadGateway, "Gemini could not make the Poster: "+err.Error())
+		return
+	}
+	if p, err = s.store.Create(p); err != nil {
+		log.Printf("save: %v", err)
+		writeError(w, http.StatusInternalServerError, "The Poster could not be saved: "+err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, p)

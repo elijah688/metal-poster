@@ -15,9 +15,18 @@ import (
 
 func newServer(t *testing.T, g gemini.Client) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(web.NewServer(g))
-	t.Cleanup(srv.Close)
+	srv, _ := newServerIn(t, g)
 	return srv
+}
+
+// newServerIn starts a server that saves Posters in a temp dir, and returns
+// that dir too.
+func newServerIn(t *testing.T, g gemini.Client) (*httptest.Server, string) {
+	t.Helper()
+	dir := t.TempDir()
+	srv := httptest.NewServer(web.NewServer(g, dir))
+	t.Cleanup(srv.Close)
+	return srv, dir
 }
 
 func generate(t *testing.T, srv *httptest.Server, body string) (*http.Response, poster.Poster) {

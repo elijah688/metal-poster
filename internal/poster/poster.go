@@ -4,6 +4,9 @@ package poster
 
 // Poster is the finished artwork for one invented Album.
 type Poster struct {
+	// ID names the Poster's folder under posters/. It is stable: regenerating
+	// a part keeps the ID.
+	ID string `json:"id"`
 	Words
 	BandPhoto  Image `json:"bandPhoto"`
 	AlbumCover Image `json:"albumCover"`
