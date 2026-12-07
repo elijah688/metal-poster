@@ -180,10 +180,10 @@ Desktop: a 19rem rail on the left (sticky, full height) and a stage that centres
 
 The Poster is a 2400 × 3600 unit canvas. CSS uses `--u: calc(100cqw / 2400)` on the Poster container, so every position is `calc(N * var(--u))` with the same N the canvas uses. Margins are 150 units; the Band name starts at 140; the disc has radius 400 and its centre at (1850, 2400): its right edge on the right margin and its foot at 2800, just above the rule; the Album title is at 2660 and stops 80 units left of the disc, the rule at 2830 and the Tracklist from 2880. `Poster.DISC` holds these numbers; the page places the disc element from it, so the screen and the PNG cannot drift.
 
-### Named Rules
-**The Faces Stay Clear Rule.** The Band Photo prompt puts the band in the centre, so nothing opaque sits over the centre or upper middle of the Poster. The disc lives in the lower right corner, over legs and floor, never over faces.
-
 Rail rhythm: 1.75rem between groups, 0.5rem inside a group. The rail reads top to bottom: Vibe and Generate; then, once a Poster is shown, Download PNG, Back to previous Poster and the regenerate group; then the status box; the spend readout (#9) sits at the foot of the rail. Below 760px the status box docks to the bottom of the screen, so progress, Cancel and errors stay in view while the page is scrolled to the Poster.
+
+### Named Rules
+**The Faces Stay Clear Rule.** The Band Photo prompt puts the band in the lower two thirds with empty space above, so the faces land in the middle of the Poster. Nothing opaque sits over the middle band of the Poster. The disc lives in the lower right corner, over legs and floor, never over faces.
 
 ## Elevation & Depth
 
