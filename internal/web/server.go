@@ -3,6 +3,7 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 
@@ -18,8 +19,23 @@ func NewServer(g gemini.Client, postersDir string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", pageHandler())
 	mux.HandleFunc("POST /api/posters", s.generate)
+	mux.HandleFunc("GET /api/posters/{id}", s.load)
 	mux.HandleFunc("POST /api/posters/{id}/png", s.savePNG)
 	return mux
+}
+
+func (s *server) load(w http.ResponseWriter, r *http.Request) {
+	p, err := s.store.Load(r.PathValue("id"))
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "No saved Poster has this ID.")
+		return
+	}
+	if err != nil {
+		log.Printf("load: %v", err)
+		writeError(w, http.StatusInternalServerError, "The Poster could not be loaded: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
 }
 
 type server struct {

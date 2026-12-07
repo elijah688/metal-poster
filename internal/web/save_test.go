@@ -70,6 +70,51 @@ func TestEachPosterGetsItsOwnFolder(t *testing.T) {
 	}
 }
 
+func TestASavedPosterLoadsByID(t *testing.T) {
+	srv, _ := newServerIn(t, gemini.NewFake())
+	_, want := generate(t, srv, `{}`)
+
+	resp, err := http.Get(srv.URL + "/api/posters/" + want.ID)
+	if err != nil {
+		t.Fatalf("GET poster: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	var got poster.Poster
+	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil {
+		t.Fatalf("decode poster: %v", err)
+	}
+	if got.ID != want.ID || got.Band != want.Band || got.Album.Title != want.Album.Title ||
+		len(got.Album.Tracklist) != len(want.Album.Tracklist) {
+		t.Errorf("loaded %+v, want the words of the generated Poster", got.Words)
+	}
+	for name, pair := range map[string][2]poster.Image{
+		"Band Photo":  {got.BandPhoto, want.BandPhoto},
+		"Album Cover": {got.AlbumCover, want.AlbumCover},
+	} {
+		if pair[0].MIMEType != pair[1].MIMEType || !bytes.Equal(pair[0].Data, pair[1].Data) {
+			t.Errorf("loaded %s differs from the generated one", name)
+		}
+	}
+}
+
+func TestLoadingAnUnknownPosterIsNotFound(t *testing.T) {
+	srv, _ := newServerIn(t, gemini.NewFake())
+
+	for _, id := range []string{"20260101-000000-deadbeef", "not-an-id"} {
+		resp, err := http.Get(srv.URL + "/api/posters/" + id)
+		if err != nil {
+			t.Fatalf("GET poster: %v", err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusNotFound {
+			t.Errorf("GET %s: status = %d, want 404", id, resp.StatusCode)
+		}
+	}
+}
+
 // rendered returns a PNG of the given size, like the one the page renders.
 func rendered(t *testing.T, w, h int) []byte {
 	t.Helper()
