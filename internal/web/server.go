@@ -3,16 +3,19 @@ package web
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
 	"github.com/elijah688/metal-poster/internal/studio"
 )
 
 // NewServer returns the app's HTTP handler. It uses g to make Posters.
-func NewServer(g gemini.Client) http.Handler {
-	s := &server{studio: studio.New(g)}
+// The options go to the Studio.
+func NewServer(g gemini.Client, opts ...studio.Option) http.Handler {
+	s := &server{studio: studio.New(g, opts...)}
 	mux := http.NewServeMux()
 	mux.Handle("GET /", pageHandler())
 	mux.HandleFunc("POST /api/posters", s.generate)
@@ -36,10 +39,37 @@ func (s *server) generate(w http.ResponseWriter, r *http.Request) {
 	p, err := s.studio.Generate(r.Context(), req.Vibe)
 	if err != nil {
 		log.Printf("generate: %v", err)
-		writeError(w, http.StatusBadGateway, "Gemini could not make the Poster: "+err.Error())
+		status, msg := explain(err)
+		writeError(w, status, msg)
 		return
 	}
 	writeJSON(w, http.StatusOK, p)
+}
+
+// explain turns a Studio error into an HTTP status and a message for the
+// user. The known Google Cloud problems say what to do; others say what
+// failed.
+func explain(err error) (int, string) {
+	for _, known := range []struct {
+		err    error
+		status int
+	}{
+		{gemini.ErrNotSignedIn, http.StatusUnauthorized},
+		{gemini.ErrNoProject, http.StatusInternalServerError},
+		{gemini.ErrBusy, http.StatusServiceUnavailable},
+	} {
+		if errors.Is(err, known.err) {
+			return known.status, capitalize(known.err.Error())
+		}
+	}
+	return http.StatusBadGateway, "Gemini could not make the Poster: " + err.Error()
+}
+
+func capitalize(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

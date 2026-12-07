@@ -15,12 +15,44 @@ import (
 // Fake is a Client that returns canned words and placeholder images. It
 // makes no network calls. `make run-fake` and the tests both use it.
 type Fake struct {
-	mu    sync.Mutex
-	vibes []string
+	mu        sync.Mutex
+	vibes     []string
+	words     *poster.Words
+	wordsFail failure
+}
+
+// failure is an error that a Fake method returns for its next n calls.
+type failure struct {
+	err error
+	n   int
+}
+
+// next returns the error for this call, if one is left.
+func (f *failure) next() error {
+	if f.n == 0 {
+		return nil
+	}
+	f.n--
+	return f.err
 }
 
 // NewFake returns a Fake.
 func NewFake() *Fake { return &Fake{} }
+
+// FailWords makes the next n calls to Words return err, for example
+// ErrBusy or ErrNotSignedIn. Use n < 0 to fail every call.
+func (f *Fake) FailWords(err error, n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.wordsFail = failure{err: err, n: n}
+}
+
+// SetWords makes Words return w in place of the canned words.
+func (f *Fake) SetWords(w poster.Words) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.words = &w
+}
 
 // Vibes returns each Vibe that Words received, in order.
 func (f *Fake) Vibes() []string {
@@ -29,11 +61,17 @@ func (f *Fake) Vibes() []string {
 	return append([]string(nil), f.vibes...)
 }
 
-// Words returns a canned Band and Album.
+// Words returns a canned Band and Album, or the words from SetWords.
 func (f *Fake) Words(_ context.Context, vibe string) (poster.Words, error) {
 	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.vibes = append(f.vibes, vibe)
-	f.mu.Unlock()
+	if err := f.wordsFail.next(); err != nil {
+		return poster.Words{}, err
+	}
+	if f.words != nil {
+		return *f.words, nil
+	}
 	return poster.Words{
 		Band: "Rust Hymnal",
 		Album: poster.Album{
