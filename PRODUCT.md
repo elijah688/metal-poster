@@ -24,7 +24,7 @@ Gemini writes the words and paints only pictures; the page sets every word as re
 
 - Runs on localhost only, no hosting (ADR-0002). Works offline in fake mode (`make run-fake`), which returns canned words and flat placeholder images.
 - Actions: Generate (optional Vibe), regenerate one part (words, Album Cover or Band Photo), Download PNG (2400×3600, 2:3; a copy is saved in the Poster's folder under `posters/`).
-- A daily spend ledger refuses generation at about $5/day; the page shows today's estimated spend (#9, not built yet).
+- A daily spend ledger keeps an estimate of what Gemini costs each day; the page shows today's estimated spend. A request is refused when its estimated cost would take today's spend past $5.
 - Generation takes several seconds (text, then two images in parallel), so progress and clear errors matter.
 
 ## Capabilities and Constraints
