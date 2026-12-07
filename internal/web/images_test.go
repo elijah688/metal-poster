@@ -8,6 +8,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
@@ -64,5 +65,45 @@ func TestGenerateCropsTheImagesToTheLayout(t *testing.T) {
 	}
 	if got, want := pngSize(t, "Album Cover", p.AlbumCover), image.Pt(700, 700); got != want {
 		t.Errorf("Album Cover size = %v, want %v (1:1)", got, want)
+	}
+}
+
+func TestGenerateRetriesTheImagesWhenGeminiIsBusy(t *testing.T) {
+	fake := gemini.NewFake()
+	fake.FailBandPhoto(gemini.ErrBusy, 2)
+	fake.FailAlbumCover(gemini.ErrBusy, 1)
+	srv := newFastServer(t, fake)
+
+	resp, p := generate(t, srv, `{}`)
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+	if len(p.BandPhoto.Data) == 0 || len(p.AlbumCover.Data) == 0 {
+		t.Error("Poster is missing an image")
+	}
+	if got := fake.BandPhotoCalls(); got != 3 {
+		t.Errorf("Gemini got %d Band Photo calls, want 3 (2 busy, then OK)", got)
+	}
+	if got := fake.AlbumCoverCalls(); got != 2 {
+		t.Errorf("Gemini got %d Album Cover calls, want 2 (1 busy, then OK)", got)
+	}
+}
+
+func TestGenerateStopsAtOnceWhenAnImageFails(t *testing.T) {
+	fake := gemini.NewFake()
+	fake.FailAlbumCover(gemini.ErrNotSignedIn, -1)
+	srv := newFastServer(t, fake)
+
+	status, msg := errorMessage(t, srv)
+
+	if status == http.StatusOK {
+		t.Fatal("status = 200, want an error")
+	}
+	if !strings.Contains(msg, "gcloud auth application-default login") {
+		t.Errorf("error = %q, want it to tell how to sign in", msg)
+	}
+	if got := fake.AlbumCoverCalls(); got != 1 {
+		t.Errorf("Gemini got %d Album Cover calls, want 1 (no retry)", got)
 	}
 }

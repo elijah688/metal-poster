@@ -54,11 +54,15 @@ func (s *Studio) Generate(ctx context.Context, vibe string) (poster.Poster, erro
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		photo, photoErr = s.gemini.BandPhoto(ctx, words)
+		photo, photoErr = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+			return s.gemini.BandPhoto(ctx, words)
+		})
 	}()
 	go func() {
 		defer wg.Done()
-		cover, coverErr = s.gemini.AlbumCover(ctx, words)
+		cover, coverErr = gemini.Do(ctx, s.retry, func(ctx context.Context) (poster.Image, error) {
+			return s.gemini.AlbumCover(ctx, words)
+		})
 	}()
 	wg.Wait()
 	if photoErr != nil {

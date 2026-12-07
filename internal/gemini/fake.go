@@ -20,7 +20,14 @@ type Fake struct {
 	words     *poster.Words
 	wordsFail failure
 
-	photo, cover *poster.Image
+	photo, cover fakeImage
+}
+
+// fakeImage is the state of one image method of a Fake.
+type fakeImage struct {
+	img   *poster.Image // from SetBandPhoto or SetAlbumCover
+	fail  failure
+	calls int
 }
 
 // failure is an error that a Fake method returns for its next n calls.
@@ -99,36 +106,69 @@ func (f *Fake) Words(_ context.Context, vibe string) (poster.Words, error) {
 func (f *Fake) SetBandPhoto(img poster.Image) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.photo = &img
+	f.photo.img = &img
 }
 
 // SetAlbumCover makes AlbumCover return img in place of the placeholder.
 func (f *Fake) SetAlbumCover(img poster.Image) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.cover = &img
+	f.cover.img = &img
+}
+
+// FailBandPhoto makes the next n calls to BandPhoto return err. Use n < 0
+// to fail every call.
+func (f *Fake) FailBandPhoto(err error, n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.photo.fail = failure{err: err, n: n}
+}
+
+// FailAlbumCover makes the next n calls to AlbumCover return err. Use
+// n < 0 to fail every call.
+func (f *Fake) FailAlbumCover(err error, n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.cover.fail = failure{err: err, n: n}
+}
+
+// BandPhotoCalls returns how many times BandPhoto was called.
+func (f *Fake) BandPhotoCalls() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.photo.calls
+}
+
+// AlbumCoverCalls returns how many times AlbumCover was called.
+func (f *Fake) AlbumCoverCalls() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.cover.calls
 }
 
 // BandPhoto returns a dark grey 2:3 placeholder PNG, or the picture from
 // SetBandPhoto.
 func (f *Fake) BandPhoto(context.Context, poster.Words) (poster.Image, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.photo != nil {
-		return *f.photo, nil
-	}
-	return placeholder(64, 96, color.RGBA{0x2a, 0x2a, 0x2e, 0xff})
+	return f.image(&f.photo, 64, 96, color.RGBA{0x2a, 0x2a, 0x2e, 0xff})
 }
 
 // AlbumCover returns a dark red 1:1 placeholder PNG, or the picture from
 // SetAlbumCover.
 func (f *Fake) AlbumCover(context.Context, poster.Words) (poster.Image, error) {
+	return f.image(&f.cover, 64, 64, color.RGBA{0x5a, 0x10, 0x14, 0xff})
+}
+
+func (f *Fake) image(fi *fakeImage, w, h int, c color.Color) (poster.Image, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.cover != nil {
-		return *f.cover, nil
+	fi.calls++
+	if err := fi.fail.next(); err != nil {
+		return poster.Image{}, err
 	}
-	return placeholder(64, 64, color.RGBA{0x5a, 0x10, 0x14, 0xff})
+	if fi.img != nil {
+		return *fi.img, nil
+	}
+	return placeholder(w, h, c)
 }
 
 func placeholder(w, h int, c color.Color) (poster.Image, error) {
