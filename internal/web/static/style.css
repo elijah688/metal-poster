@@ -1,0 +1,418 @@
+/* Metal Poster. The Poster is sized in Poster units (--u), the same units
+   poster.js uses on the 2400 × 3600 canvas, so the page and the PNG match. */
+
+@font-face {
+  font-family: "Big Shoulders Display";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("fonts/big-shoulders-display-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Big Shoulders Display";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("fonts/big-shoulders-display-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Archivo Narrow";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("fonts/archivo-narrow-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Archivo Narrow";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("fonts/archivo-narrow-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: dark;
+  --ground: #0b0d10;
+  --rail: #111418;
+  --line: #2a2f36;
+  --line-strong: #444b54;
+  --ink: #ece6da;
+  --ink-2: #a9a49a;
+  --ink-3: #8a857c;
+  --rust: #c4502f;
+  --rust-deep: #9c3b20;
+  --rust-poster: #d8643f;
+  --error-bg: #2a1410;
+  --error-line: #7a3020;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ui: "Archivo Narrow", "Arial Narrow", sans-serif-condensed, system-ui, sans-serif;
+  --display: "Big Shoulders Display", "Arial Narrow", system-ui, sans-serif;
+  font-family: var(--ui);
+  font-size: 17px;
+  line-height: 1.4;
+  background: var(--ground);
+  color: var(--ink);
+  accent-color: var(--rust);
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+::selection { background: var(--rust); color: var(--ink); }
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+[hidden] { display: none !important; }
+
+/* Layout: the controls rail on the left, the Poster filling the rest. */
+
+.app {
+  display: grid;
+  grid-template-columns: 19rem 1fr;
+  min-height: 100dvh;
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  padding: 1.75rem 1.5rem;
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+  min-height: 100dvh;
+  position: sticky;
+  top: 0;
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+
+.wordmark {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+#controls {
+  display: grid;
+  gap: 0.5rem;
+}
+
+label,
+.rail-heading {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.hint {
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--ink-3);
+  margin-left: 0.35em;
+}
+
+input {
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--ink);
+  background: var(--ground);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  padding: 0.7rem 0.75rem;
+  caret-color: var(--rust);
+  transition: border-color 160ms var(--ease);
+}
+
+input::placeholder { color: var(--ink-3); }
+
+input:hover { border-color: #5d656f; }
+
+input:focus-visible {
+  outline: none;
+  border-color: var(--ink);
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  padding: 0.7rem 0.9rem;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: #1b1f24;
+}
+
+button:active:not(:disabled) { transform: translateY(1px); }
+
+button:disabled {
+  cursor: progress;
+  color: var(--ink-3);
+  border-color: var(--line);
+}
+
+button.primary {
+  margin-top: 0.25rem;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 1.6rem;
+  letter-spacing: 0.02em;
+  padding: 0.55rem 0.9rem 0.6rem;
+  background: var(--rust);
+  border-color: var(--rust);
+  color: #fff8ee;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #d65c39;
+  border-color: #d65c39;
+}
+
+button.primary:disabled {
+  background: var(--rust-deep);
+  border-color: var(--rust-deep);
+  color: #e3c9bd;
+}
+
+.parts {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.part-buttons {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.part-buttons button { text-align: left; }
+
+.download {
+  border-color: var(--ink-2);
+}
+
+/* Status: progress is quiet ink, an error is a tinted rust box. */
+
+.status {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 0.98rem;
+  color: var(--ink-2);
+}
+
+.status:empty { display: none; }
+
+.status[data-kind="busy"] { color: var(--ink); }
+
+.status[data-kind="error"] {
+  padding: 0.7rem 0.8rem;
+  color: #f3d6cb;
+  background: var(--error-bg);
+  border: 1px solid var(--error-line);
+  border-radius: 2px;
+}
+
+/* Today's spend (#9). Sits at the foot of the rail; rust at the limit. */
+.spend {
+  margin: auto 0 0;
+  font-size: 0.9rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.spend:empty { visibility: hidden; }
+
+.spend.spend-limit { color: var(--rust-poster); }
+
+/* The stage centres the Poster at the largest 2:3 size that fits. */
+
+.stage {
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  min-width: 0;
+}
+
+.poster {
+  --u: calc(100cqw / 2400);
+  container-type: inline-size;
+  position: relative;
+  width: min(100%, calc((100dvh - 3rem) * 2 / 3));
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--ground);
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.55);
+  outline: 1px solid var(--line);
+}
+
+.poster-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.poster-disc {
+  position: absolute;
+  left: calc((1200 - 740) * var(--u));
+  top: calc((1840 - 740) * var(--u));
+  width: calc(1480 * var(--u));
+  height: calc(1480 * var(--u));
+  display: block;
+}
+
+.poster[data-busy] .poster-disc {
+  animation: spin 1.6s linear infinite;
+}
+
+.poster[data-busy] .poster-art,
+.poster[data-busy] .poster-band,
+.poster[data-busy] .poster-album,
+.poster[data-busy] .poster-tracks {
+  opacity: 0.55;
+  transition: opacity 300ms var(--ease);
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster[data-busy] .poster-disc { animation: pulse 1.6s ease-in-out infinite; }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.6; }
+}
+
+/* Poster words. Every position and size is set in Poster units by app.js
+   from Poster.layoutPoster, the same layout the canvas export uses. */
+
+.poster-band,
+.poster-album,
+.poster-tracks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: inherit;
+  color: var(--ink);
+}
+
+.poster-band span,
+.poster-album,
+.poster-tracks span {
+  position: absolute;
+  display: block;
+  white-space: nowrap;
+  line-height: 1;
+  font-kerning: normal;
+}
+
+.poster-band span {
+  font-family: var(--display);
+  font-weight: 900;
+}
+
+.poster-album {
+  font-family: var(--display);
+  font-weight: 800;
+}
+
+.poster-rule {
+  position: absolute;
+  background: var(--ink);
+  opacity: 0.45;
+}
+
+.poster-tracks .num {
+  font-family: var(--ui);
+  font-weight: 700;
+  color: var(--rust-poster);
+}
+
+.poster-tracks .title {
+  font-family: var(--ui);
+  font-weight: 500;
+}
+
+.poster-tracks .len {
+  font-family: var(--ui);
+  font-weight: 400;
+  opacity: 0.8;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-empty {
+  position: absolute;
+  left: calc(150 * var(--u));
+  right: calc(150 * var(--u));
+  top: calc(2780 * var(--u));
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: calc(118 * var(--u));
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+
+.poster:not([data-state="empty"]) .poster-empty { display: none; }
+
+/* Narrow screens: controls on top, the Poster full width below. */
+
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .rail {
+    position: static;
+    min-height: 0;
+    max-height: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 1.25rem 1rem;
+    gap: 1.25rem;
+  }
+
+  .part-buttons { grid-template-columns: repeat(3, 1fr); }
+  .part-buttons button { text-align: center; padding-inline: 0.4rem; }
+
+  .spend { margin-top: 0; }
+
+  .stage {
+    padding: 1rem;
+    place-items: start center;
+  }
+
+  .poster { width: 100%; }
+}

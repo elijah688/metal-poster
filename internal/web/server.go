@@ -1,0 +1,193 @@
+// Package web serves the local web API and the built-in page.
+package web
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/elijah688/metal-poster/internal/gemini"
+	"github.com/elijah688/metal-poster/internal/poster"
+	"github.com/elijah688/metal-poster/internal/spend"
+	"github.com/elijah688/metal-poster/internal/store"
+	"github.com/elijah688/metal-poster/internal/studio"
+)
+
+// NewServer returns the app's HTTP handler. It uses g to make Posters and
+// saves each Poster in its own folder under postersDir. It keeps today's
+// estimated spend in postersDir/spend.json, unless WithLedger says
+// otherwise.
+func NewServer(g gemini.Client, postersDir string, opts ...Option) http.Handler {
+	c := config{
+		ledger: filepath.Join(postersDir, "spend.json"),
+		now:    time.Now,
+		costs:  spend.DefaultCosts,
+	}
+	for _, o := range opts {
+		o(&c)
+	}
+	ledger := spend.NewLedger(c.ledger, c.now)
+	s := &server{
+		// Meter the raw client, so each billed try is counted.
+		studio: studio.New(spend.Metered(g, ledger, c.costs), c.studio...),
+		store:  store.New(postersDir),
+		ledger: ledger,
+		costs:  c.costs,
+	}
+	mux := http.NewServeMux()
+	mux.Handle("GET /", pageHandler())
+	mux.HandleFunc("POST /api/posters", s.generate)
+	mux.HandleFunc("GET /api/posters/{id}", s.load)
+	mux.HandleFunc("POST /api/posters/{id}/png", s.savePNG)
+	mux.HandleFunc("POST /api/posters/{id}/regenerate", s.regenerate)
+	mux.HandleFunc("GET /api/spend", s.spend)
+	return mux
+}
+
+func (s *server) load(w http.ResponseWriter, r *http.Request) {
+	if p, ok := s.loadPoster(w, r); ok {
+		writeJSON(w, http.StatusOK, p)
+	}
+}
+
+// loadPoster loads the saved Poster that the request's {id} names. If it
+// cannot, it writes the error to w and ok is false.
+func (s *server) loadPoster(w http.ResponseWriter, r *http.Request) (p poster.Poster, ok bool) {
+	p, err := s.store.Load(r.PathValue("id"))
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "No saved Poster has this ID.")
+		return p, false
+	}
+	if err != nil {
+		log.Printf("load: %v", err)
+		writeError(w, http.StatusInternalServerError, "The Poster could not be loaded: "+err.Error())
+		return p, false
+	}
+	return p, true
+}
+
+type server struct {
+	studio *studio.Studio
+	store  *store.Store
+	ledger *spend.Ledger
+	costs  spend.Costs
+}
+
+type generateRequest struct {
+	Vibe string `json:"vibe"`
+}
+
+func (s *server) generate(w http.ResponseWriter, r *http.Request) {
+	var req generateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "The request body is not valid JSON.")
+		return
+	}
+	s.makePoster(w, r, s.costs.Poster(),
+		func(ctx context.Context) (poster.Poster, error) { return s.studio.Generate(ctx, req.Vibe) },
+		s.store.Create)
+}
+
+type regenerateRequest struct {
+	// Part is one of studio.PartNames.
+	Part studio.Part `json:"part"`
+	// Vibe optionally steers new words. The Vibe is not saved with the
+	// Poster, so the page sends it again.
+	Vibe string `json:"vibe"`
+}
+
+func (s *server) regenerate(w http.ResponseWriter, r *http.Request) {
+	var req regenerateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "The request body is not valid JSON.")
+		return
+	}
+	if !req.Part.Valid() {
+		writeError(w, http.StatusBadRequest, "The part must be "+studio.PartNames()+".")
+		return
+	}
+	old, ok := s.loadPoster(w, r)
+	if !ok {
+		return
+	}
+	cost := s.costs.Image
+	if req.Part == studio.PartWords {
+		cost = s.costs.Words
+	}
+	s.makePoster(w, r, cost,
+		func(ctx context.Context) (poster.Poster, error) {
+			return s.studio.Regenerate(ctx, old, req.Part, req.Vibe)
+		},
+		func(p poster.Poster) (poster.Poster, error) { return p, s.store.Save(p) })
+}
+
+// makePoster is the one way to Gemini: generate and regenerate both come
+// through here. It runs job, which calls Gemini, saves the result with save
+// and writes the saved Poster to w.
+//
+// cost is the job's estimated cost. If today's spend plus cost would pass
+// DailyLimit, it refuses the request before Gemini is called.
+func (s *server) makePoster(w http.ResponseWriter, r *http.Request, cost spend.Cents,
+	job func(context.Context) (poster.Poster, error),
+	save func(poster.Poster) (poster.Poster, error),
+) {
+	release, ok := s.reserve(w, cost)
+	if !ok {
+		return
+	}
+	defer release()
+	p, err := job(r.Context())
+	if err != nil {
+		log.Printf("gemini: %v", err)
+		status, msg := explain(err)
+		writeError(w, status, msg)
+		return
+	}
+	if p, err = save(p); err != nil {
+		log.Printf("save: %v", err)
+		writeError(w, http.StatusInternalServerError, "The Poster could not be saved: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+// explain turns a Studio error into an HTTP status and a message for the
+// user. The known Google Cloud problems say what to do; others say what
+// failed.
+func explain(err error) (int, string) {
+	known := gemini.Known(err)
+	switch known {
+	case nil:
+		return http.StatusBadGateway, "Gemini could not make the Poster: " + err.Error()
+	case gemini.ErrNotSignedIn:
+		return http.StatusUnauthorized, capitalize(known.Error())
+	case gemini.ErrBusy:
+		return http.StatusServiceUnavailable, capitalize(known.Error())
+	default:
+		return http.StatusInternalServerError, capitalize(known.Error())
+	}
+}
+
+func capitalize(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("write response: %v", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg})
+}
