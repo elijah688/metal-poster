@@ -18,6 +18,7 @@ func NewServer(g gemini.Client, postersDir string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", pageHandler())
 	mux.HandleFunc("POST /api/posters", s.generate)
+	mux.HandleFunc("POST /api/posters/{id}/png", s.savePNG)
 	return mux
 }
 
