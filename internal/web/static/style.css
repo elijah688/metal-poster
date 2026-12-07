@@ -212,31 +212,81 @@ button.primary:disabled {
 
 .part-buttons button { text-align: left; }
 
-.download {
-  border-color: var(--ink-2);
+/* After a Poster is shown: Download PNG leads (rust), Undo sits under it,
+   then the regenerate group. */
+
+.result {
+  display: grid;
+  gap: 1.75rem;
 }
 
-/* Status: progress is quiet ink, an error is a tinted rust box. */
+.result-actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.result-actions .primary { margin-top: 0; }
+
+/* Status: progress is quiet ink, an error is a tinted rust box. Its own
+   buttons stay live while the rail is locked, so Cancel always works. */
+
+.status-box {
+  display: grid;
+  gap: 0.6rem;
+}
 
 .status {
   margin: 0;
-  min-height: 1.4em;
   font-size: 0.98rem;
   color: var(--ink-2);
+  overflow-wrap: anywhere;
 }
 
-.status:empty { display: none; }
+.status-box[data-kind="busy"] .status { color: var(--ink); }
 
-.status[data-kind="busy"] { color: var(--ink); }
-
-.status[data-kind="error"] {
-  padding: 0.7rem 0.8rem;
-  color: #f3d6cb;
+.status-box[data-kind="error"] {
+  padding: 0.7rem 0.8rem 0.8rem;
   background: var(--error-bg);
   border: 1px solid var(--error-line);
   border-radius: 2px;
 }
 
+.status-box[data-kind="error"] .status { color: #f3d6cb; }
+
+.status code {
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--ink);
+  background: var(--ground);
+  border: 1px solid var(--error-line);
+  border-radius: 2px;
+  user-select: all;
+}
+
+.status code span { white-space: nowrap; }
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.status-actions:not(:has(button:not([hidden]))) { display: none; }
+
+.status-action {
+  font-size: 0.82rem;
+  padding: 0.45rem 0.7rem;
+}
+
+.status-action.quiet {
+  padding-inline: 0.1rem;
+  border-color: transparent;
+  color: var(--ink-2);
+}
 /* Today's spend (#9). Sits at the foot of the rail; rust at the limit. */
 .spend {
   margin: auto 0 0;
@@ -278,12 +328,9 @@ button.primary:disabled {
   display: block;
 }
 
+/* app.js places the disc from Poster.DISC, the same numbers the PNG uses. */
 .poster-disc {
   position: absolute;
-  left: calc((1200 - 740) * var(--u));
-  top: calc((1840 - 740) * var(--u));
-  width: calc(1480 * var(--u));
-  height: calc(1480 * var(--u));
   display: block;
 }
 
@@ -373,7 +420,7 @@ button.primary:disabled {
   position: absolute;
   left: calc(150 * var(--u));
   right: calc(150 * var(--u));
-  top: calc(2780 * var(--u));
+  top: calc(2900 * var(--u));
   margin: 0;
   font-family: var(--display);
   font-weight: 800;
@@ -384,7 +431,8 @@ button.primary:disabled {
   text-wrap: balance;
 }
 
-.poster:not([data-state="empty"]) .poster-empty { display: none; }
+.poster:not([data-state="empty"]) .poster-empty,
+.poster[data-busy] .poster-empty { display: none; }
 
 /* Narrow screens: controls on top, the Poster full width below. */
 
@@ -408,6 +456,28 @@ button.primary:disabled {
   .part-buttons button { text-align: center; padding-inline: 0.4rem; }
 
   .spend { margin-top: 0; }
+
+  /* The status box docks to the bottom of the screen, so progress, Cancel
+     and errors stay in view while the page is scrolled to the Poster. */
+  .status-box {
+    position: fixed;
+    z-index: 10;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0.85rem 1rem calc(0.85rem + env(safe-area-inset-bottom));
+    background: var(--rail);
+    border-top: 1px solid var(--line-strong);
+    box-shadow: 0 -0.75rem 2rem rgba(0, 0, 0, 0.55);
+  }
+
+  .status-box[data-kind="error"] {
+    padding: 0.85rem 1rem calc(0.85rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  .app:has(.status-box:not([hidden])) .stage { padding-bottom: 12rem; }
 
   .stage {
     padding: 1rem;

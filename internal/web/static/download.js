@@ -12,7 +12,6 @@
 
   document.addEventListener("poster", (event) => {
     current = event.detail;
-    button.hidden = false;
   });
 
   button.addEventListener("click", async () => {
@@ -29,9 +28,9 @@
         body: blob,
       });
       await readBody(resp);
-      setStatus("Downloaded. A copy is saved in the Poster's folder.");
+      setStatus("Downloaded. A copy is saved in the Poster's folder.", "note");
     } catch (err) {
-      setStatus(`The PNG was not saved. ${failText(err)}`, "error");
+      showError("The PNG was not saved.", err, "", () => button.click());
     } finally {
       lockControls(false);
     }

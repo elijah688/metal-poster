@@ -19,18 +19,31 @@
         <button id="generate" class="primary" type="submit">Generate</button>
       </form>
 
-      <section id="regenerate" class="parts" hidden aria-labelledby="parts-title">
-        <p id="parts-title" class="rail-heading">Make one part again</p>
-        <div class="part-buttons">
-          <button id="regenerate-words" type="button" data-part="words">New words</button>
-          <button id="regenerate-cover" type="button" data-part="cover">New Album Cover</button>
-          <button id="regenerate-photo" type="button" data-part="photo">New Band Photo</button>
+      <div id="result" class="result" hidden>
+        <div class="result-actions">
+          <button id="download" class="download" type="button">Download PNG</button>
+          <button id="undo" type="button" hidden>Back to previous Poster</button>
         </div>
-      </section>
 
-      <button id="download" class="download" type="button" hidden>Download PNG</button>
+        <section id="regenerate" class="parts" aria-labelledby="parts-title">
+          <p id="parts-title" class="rail-heading">Make one part again</p>
+          <div class="part-buttons">
+            <button id="regenerate-words" type="button" data-part="words">New words</button>
+            <button id="regenerate-cover" type="button" data-part="cover">New Album Cover</button>
+            <button id="regenerate-photo" type="button" data-part="photo">New Band Photo</button>
+          </div>
+        </section>
+      </div>
 
-      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <div id="status-box" class="status-box" hidden>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <div class="status-actions">
+          <button id="status-cancel" class="status-action" type="button" hidden>Cancel</button>
+          <button id="status-retry" class="status-action" type="button" hidden>Retry</button>
+          <button id="status-copy" class="status-action" type="button" hidden>Copy command</button>
+          <button id="status-dismiss" class="status-action quiet" type="button" hidden>Dismiss</button>
+        </div>
+      </div>
 
       <p id="spend" class="spend"></p>
     </aside>
