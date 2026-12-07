@@ -194,7 +194,7 @@ Hard edges. Controls use a 2px radius, which reads as square. The only round thi
 ### Buttons
 - **Shape:** near-square (2px).
 - **Primary (Generate):** rust fill, display face 900 at 1.6rem, uppercase. Hover lightens to #d65c39. Busy reads "Generating…" on Rust Deep.
-- **Secondary (New words, New cover, New photo, Download PNG):** transparent with a hairline-strong border, label face uppercase. Hover shows a bone border and a #1b1f24 fill. Active nudges down 1px.
+- **Secondary (New words, New Album Cover, New Band Photo, Download PNG):** transparent with a hairline-strong border, label face uppercase. Hover shows a bone border and a #1b1f24 fill. Active nudges down 1px.
 - **Disabled:** every rail button disables while a request or a PNG render runs (`lockControls`).
 
 ### Inputs / Fields
@@ -203,7 +203,7 @@ Hard edges. Controls use a 2px radius, which reads as square. The only round thi
 
 ### Status
 - **Progress:** bone text. The spinning disc is the only motion; there is no second spinner.
-- **Error:** a tinted rust box (error ground, error line) with light text. Errors name the action that failed, the problem and the recovery ("New cover failed. ... The Poster is unchanged.").
+- **Error:** a tinted rust box (error ground, error line) with light text. Errors name the action that failed, the problem and the recovery ("New Album Cover failed. ... The Poster is unchanged.").
 
 ### Platinum Disc (signature)
 Drawn by `Poster.drawDisc`: a conic platinum sheen, fine concentric grooves, darker gap rings placed by each song's share of the running time, a bright rim, the photo's grain at low strength so the metal looks printed, the Album Cover clipped to a label of 36% radius, and a spindle hole. It spins at 1.6s per turn while Gemini works; with reduced motion it pulses instead.

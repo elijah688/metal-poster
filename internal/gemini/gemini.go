@@ -16,6 +16,6 @@ type Client interface {
 	Words(ctx context.Context, vibe string) (poster.Words, error)
 	// BandPhoto generates the picture of the Band, with no text in it.
 	BandPhoto(ctx context.Context, w poster.Words) (poster.Image, error)
-	// AlbumCover generates the Album artwork, with no text in it.
+	// AlbumCover generates the Album Cover, with no text in it.
 	AlbumCover(ctx context.Context, w poster.Words) (poster.Image, error)
 }

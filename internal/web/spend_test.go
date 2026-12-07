@@ -64,7 +64,7 @@ func TestEachGeminiCallAddsItsCost(t *testing.T) {
 	}
 	regenerate(t, srv, p.ID, `{"part":"cover"}`)
 	if got := getSpend(t, srv).Spent; got != 2.5 {
-		t.Errorf("after new cover: spent = $%v, want $2.50", got)
+		t.Errorf("after a new Album Cover: spent = $%v, want $2.50", got)
 	}
 	regenerate(t, srv, p.ID, `{"part":"words"}`)
 	if got := getSpend(t, srv).Spent; got != 3.5 {
@@ -150,7 +150,7 @@ func TestARequestThatWouldPassFiveDollarsIsRefused(t *testing.T) {
 
 	// A new Album Cover costs $0.50, and $4.50 is inside the limit.
 	if resp, _ := regenerate(t, srv, p.ID, `{"part":"cover"}`); resp.StatusCode != http.StatusOK {
-		t.Errorf("new cover: status = %d, want 200", resp.StatusCode)
+		t.Errorf("new Album Cover: status = %d, want 200", resp.StatusCode)
 	}
 }
 

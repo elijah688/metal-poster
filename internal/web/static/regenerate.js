@@ -40,7 +40,7 @@
     }
   }
 
-  const NAMES = { words: "New words", cover: "New cover", photo: "New photo" };
+  const NAMES = { words: "New words", cover: "New Album Cover", photo: "New Band Photo" };
 
   const LABELS = {
     words: "Gemini is writing new words.",

@@ -103,7 +103,7 @@ func (v *Vertex) BandPhoto(ctx context.Context, w poster.Words) (poster.Image, e
 	return v.image(ctx, "Band Photo", bandPhotoPrompt(w), BandPhotoRatio)
 }
 
-// AlbumCover asks Gemini 3 Pro Image for 1:1 Album artwork, with no text
+// AlbumCover asks Gemini 3 Pro Image for a 1:1 Album Cover, with no text
 // in it (ADR-0001). The Studio crops it to the exact shape.
 func (v *Vertex) AlbumCover(ctx context.Context, w poster.Words) (poster.Image, error) {
 	return v.image(ctx, "Album Cover", albumCoverPrompt(w), AlbumCoverRatio)
