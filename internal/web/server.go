@@ -102,6 +102,9 @@ func (s *server) restore(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, p)
 }
 
+// imageTypes are the image types that the store can save.
+var imageTypes = map[string]bool{"image/png": true, "image/jpeg": true, "image/webp": true}
+
 // checkPoster returns a message for the user if p is not a whole Poster,
 // or "" if it is.
 func checkPoster(p poster.Poster) string {
@@ -112,7 +115,7 @@ func checkPoster(p poster.Poster) string {
 		return sentence(err.Error())
 	}
 	for _, img := range []poster.Image{p.BandPhoto, p.AlbumCover} {
-		if len(img.Data) == 0 || !strings.HasPrefix(img.MIMEType, "image/") {
+		if len(img.Data) == 0 || !imageTypes[img.MIMEType] {
 			return "The Poster is missing its Band Photo or its Album Cover."
 		}
 	}
