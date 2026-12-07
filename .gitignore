@@ -1,0 +1,7 @@
+posters/
+graphify-out/cache/
+.DS_Store
+.claude/settings.json
+.claude/settings.local.json
+graphify-out/.graphify_build_state.json
+/metal-poster

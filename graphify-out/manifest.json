@@ -1,0 +1,32 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1796672054.306681,
+    "seen": 1796672054.875804,
+    "ast_hash": "12880824503c7e8c7d28e979e2fe6502",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796672054.4085681,
+    "seen": 1796672054.875807,
+    "ast_hash": "af9d3861b27b7ccb080a8f0ddae612cf",
+    "semantic_hash": ""
+  },
+  "GLOSSARY.md": {
+    "mtime": 1796671214.4211025,
+    "seen": 1796672054.875809,
+    "ast_hash": "0b6d55bba3bbd61075534eb9ae675f23",
+    "semantic_hash": ""
+  },
+  "docs/adr/0001-gemini-writes-page-renders-text.md": {
+    "mtime": 1796671214.4448009,
+    "seen": 1796672054.8758101,
+    "ast_hash": "3d0e4bfd43702482b09a31bb5313f0e0",
+    "semantic_hash": ""
+  },
+  "docs/adr/0002-public-code-bring-your-own-google-cloud.md": {
+    "mtime": 1796671456.139655,
+    "seen": 1796672054.875811,
+    "ast_hash": "a17c802ec6431842feb556501c542645",
+    "semantic_hash": ""
+  }
+}
