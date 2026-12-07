@@ -171,33 +171,46 @@ func TestRequestsAtTheSameTimeCannotTogetherPassFiveDollars(t *testing.T) {
 	srv, _ := newServerIn(t, g, fakeCosts)
 
 	// Three $2 Posters at once: only two fit in $5.
-	statuses := make(chan int, 3)
+	type answer struct {
+		status int
+		msg    string
+	}
+	answers := make(chan answer, 3)
 	for range 3 {
 		go func() {
 			resp, err := http.Post(srv.URL+"/api/posters", "application/json", strings.NewReader(`{}`))
 			if err != nil {
-				statuses <- 0
+				answers <- answer{msg: err.Error()}
 				return
 			}
-			resp.Body.Close()
-			statuses <- resp.StatusCode
+			defer resp.Body.Close()
+			var b struct {
+				Error string `json:"error"`
+			}
+			json.NewDecoder(resp.Body).Decode(&b)
+			answers <- answer{resp.StatusCode, b.Error}
 		}()
 	}
 	select {
-	case status := <-statuses:
-		if status != http.StatusTooManyRequests {
-			t.Errorf("first answer: status = %d, want 429", status)
+	case a := <-answers:
+		if a.status != http.StatusTooManyRequests {
+			t.Errorf("first answer: status = %d, want 429", a.status)
+		}
+		if !strings.Contains(a.msg, "still running") {
+			t.Errorf("message = %q, want it to say that other requests are still running", a.msg)
 		}
 	case <-time.After(2 * time.Second):
 		t.Error("no request was refused while three were in flight")
 	}
 	close(g.open)
 	for range 2 {
-		<-statuses
+		if a := <-answers; a.status != http.StatusOK {
+			t.Errorf("status = %d (%s), want 200 for the two Posters that fit", a.status, a.msg)
+		}
 	}
 
-	if got := getSpend(t, srv).Spent; got > 5 {
-		t.Errorf("spent = $%v, want no more than $5", got)
+	if got := getSpend(t, srv).Spent; got != 4 {
+		t.Errorf("spent = $%v, want $4 for two Posters", got)
 	}
 }
 

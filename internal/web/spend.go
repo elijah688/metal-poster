@@ -51,10 +51,16 @@ type spendResponse struct {
 // would pass the limit, it writes the refusal to w and ok is false. After
 // ok, call release when the job ends.
 func (s *server) reserve(w http.ResponseWriter, cost spend.Cents) (release func(), ok bool) {
-	release, spent, ok, err := s.ledger.Reserve(cost, DailyLimit)
+	release, spent, held, ok, err := s.ledger.Reserve(cost, DailyLimit)
 	if err != nil {
 		log.Printf("spend: %v", err)
 		writeError(w, http.StatusInternalServerError, "Today's spend could not be read, so nothing was made: "+err.Error())
+		return nil, false
+	}
+	if !ok && held > 0 && spent+cost <= DailyLimit {
+		writeError(w, http.StatusTooManyRequests, fmt.Sprintf(
+			"Other requests are still running, and with this one they could pass the daily limit of %s. Try again when they finish.",
+			DailyLimit))
 		return nil, false
 	}
 	if !ok {

@@ -140,8 +140,8 @@ func (s *server) makePoster(w http.ResponseWriter, r *http.Request, cost spend.C
 	if !ok {
 		return
 	}
+	defer release()
 	p, err := job(r.Context())
-	release()
 	if err != nil {
 		log.Printf("gemini: %v", err)
 		status, msg := explain(err)

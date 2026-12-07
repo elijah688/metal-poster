@@ -59,16 +59,17 @@ func (l *Ledger) Today() (day string, spent Cents, err error) {
 // Reserve holds cost for a job that is about to call Gemini, so that jobs
 // at the same time cannot together pass limit. It refuses (ok is false)
 // when today's spend, plus the cost that other jobs hold, plus cost would
-// pass limit. spent is today's spend so far. After ok, call release when
-// the job ends. The job records what it really spends with Add.
-func (l *Ledger) Reserve(cost, limit Cents) (release func(), spent Cents, ok bool, err error) {
+// pass limit. spent is today's spend so far, and held is what other jobs
+// hold. After ok, call release when the job ends. The job records what it
+// really spends with Add.
+func (l *Ledger) Reserve(cost, limit Cents) (release func(), spent, held Cents, ok bool, err error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if err := l.sync(); err != nil {
-		return nil, 0, false, err
+		return nil, 0, 0, false, err
 	}
 	if l.entry.Cents+l.held+cost > limit {
-		return nil, l.entry.Cents, false, nil
+		return nil, l.entry.Cents, l.held, false, nil
 	}
 	l.held += cost
 	var once sync.Once
@@ -78,7 +79,7 @@ func (l *Ledger) Reserve(cost, limit Cents) (release func(), spent Cents, ok boo
 			defer l.mu.Unlock()
 			l.held -= cost
 		})
-	}, l.entry.Cents, true, nil
+	}, l.entry.Cents, l.held - cost, true, nil
 }
 
 // Add records c spent today and saves the ledger.
