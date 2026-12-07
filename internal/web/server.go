@@ -9,21 +9,40 @@ import (
 	"strings"
 
 	"github.com/elijah688/metal-poster/internal/gemini"
+	"github.com/elijah688/metal-poster/internal/store"
 	"github.com/elijah688/metal-poster/internal/studio"
 )
 
-// NewServer returns the app's HTTP handler. It uses g to make Posters.
-// The options go to the Studio.
-func NewServer(g gemini.Client, opts ...studio.Option) http.Handler {
-	s := &server{studio: studio.New(g, opts...)}
+// NewServer returns the app's HTTP handler. It uses g to make Posters and
+// saves each Poster in its own folder under postersDir. The options go to
+// the Studio.
+func NewServer(g gemini.Client, postersDir string, opts ...studio.Option) http.Handler {
+	s := &server{studio: studio.New(g, opts...), store: store.New(postersDir)}
 	mux := http.NewServeMux()
 	mux.Handle("GET /", pageHandler())
 	mux.HandleFunc("POST /api/posters", s.generate)
+	mux.HandleFunc("GET /api/posters/{id}", s.load)
+	mux.HandleFunc("POST /api/posters/{id}/png", s.savePNG)
 	return mux
+}
+
+func (s *server) load(w http.ResponseWriter, r *http.Request) {
+	p, err := s.store.Load(r.PathValue("id"))
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "No saved Poster has this ID.")
+		return
+	}
+	if err != nil {
+		log.Printf("load: %v", err)
+		writeError(w, http.StatusInternalServerError, "The Poster could not be loaded: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
 }
 
 type server struct {
 	studio *studio.Studio
+	store  *store.Store
 }
 
 type generateRequest struct {
@@ -41,6 +60,11 @@ func (s *server) generate(w http.ResponseWriter, r *http.Request) {
 		log.Printf("generate: %v", err)
 		status, msg := explain(err)
 		writeError(w, status, msg)
+		return
+	}
+	if p, err = s.store.Create(p); err != nil {
+		log.Printf("save: %v", err)
+		writeError(w, http.StatusInternalServerError, "The Poster could not be saved: "+err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, p)

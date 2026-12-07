@@ -18,15 +18,16 @@ import (
 func main() {
 	fake := flag.Bool("fake", false, "use the fake Gemini: canned words and placeholder images, no network calls")
 	port := flag.Int("port", 7666, "port to listen on; the app listens on 127.0.0.1 only")
+	postersDir := flag.String("posters", "posters", "folder where each Poster is saved")
 	flag.Parse()
 
-	if err := run(*fake, *port); err != nil {
+	if err := run(*fake, *port, *postersDir); err != nil {
 		fmt.Fprintln(os.Stderr, "metal-poster:", err)
 		os.Exit(1)
 	}
 }
 
-func run(fake bool, port int) error {
+func run(fake bool, port int, postersDir string) error {
 	var g gemini.Client = gemini.NewVertex()
 	if fake {
 		g = gemini.NewFake()
@@ -39,7 +40,7 @@ func run(fake bool, port int) error {
 		return err
 	}
 	srv := &http.Server{
-		Handler:           web.NewServer(g),
+		Handler:           web.NewServer(g, postersDir),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	log.Printf("metal-poster: open http://%s", ln.Addr())

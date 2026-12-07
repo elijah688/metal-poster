@@ -15,9 +15,18 @@ import (
 
 func newServer(t *testing.T, g gemini.Client) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(web.NewServer(g))
-	t.Cleanup(srv.Close)
+	srv, _ := newServerIn(t, g)
 	return srv
+}
+
+// newServerIn starts a server that saves Posters in a temp dir, and returns
+// that dir too.
+func newServerIn(t *testing.T, g gemini.Client) (*httptest.Server, string) {
+	t.Helper()
+	dir := t.TempDir()
+	srv := httptest.NewServer(web.NewServer(g, dir))
+	t.Cleanup(srv.Close)
+	return srv, dir
 }
 
 func generate(t *testing.T, srv *httptest.Server, body string) (*http.Response, poster.Poster) {
@@ -81,7 +90,7 @@ func TestPageHasAVibeBoxAndAGenerateButton(t *testing.T) {
 	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
 		t.Errorf("Content-Type = %q, want text/html", ct)
 	}
-	for _, want := range []string{`id="vibe"`, `id="generate"`, "app.js"} {
+	for _, want := range []string{`id="vibe"`, `id="generate"`, "app.js", `id="download"`, "download.js"} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("page has no %s", want)
 		}

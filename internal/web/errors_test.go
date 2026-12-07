@@ -19,7 +19,7 @@ var fastRetry = studio.WithRetry(gemini.Retry{Attempts: 4, First: time.Milliseco
 
 func newFastServer(t *testing.T, g gemini.Client) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(web.NewServer(g, fastRetry))
+	srv := httptest.NewServer(web.NewServer(g, t.TempDir(), fastRetry))
 	t.Cleanup(srv.Close)
 	return srv
 }
