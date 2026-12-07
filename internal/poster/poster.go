@@ -13,6 +13,9 @@ type Poster struct {
 	// ID names the Poster's folder under posters/. It is stable: regenerating
 	// a part keeps the ID.
 	ID string `json:"id"`
+	// Vibe is the Vibe the Poster was made from, or "" if Gemini picked.
+	// Regenerating a part uses it again unless the request gives another.
+	Vibe string `json:"vibe"`
 	Words
 	BandPhoto  Image `json:"bandPhoto"`
 	AlbumCover Image `json:"albumCover"`
