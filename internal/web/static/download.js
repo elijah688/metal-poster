@@ -18,7 +18,7 @@
   button.addEventListener("click", async () => {
     if (!current) return;
     const p = current;
-    button.disabled = true;
+    lockControls(true);
     setStatus("Rendering the PNG…", "busy");
     try {
       const blob = await renderPNG(p);
@@ -34,9 +34,9 @@
       }
       setStatus("Downloaded. A copy is saved in the Poster's folder.");
     } catch (err) {
-      setStatus(`The PNG was not saved: ${err.message}`, "error");
+      setStatus(`The PNG was not saved. ${failText(err)}`, "error");
     } finally {
-      button.disabled = false;
+      lockControls(false);
     }
   });
 

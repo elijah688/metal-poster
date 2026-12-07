@@ -12,20 +12,20 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   button.textContent = "Generating…";
   setBusy(true, "Gemini is writing the Band and painting two pictures. This takes up to a minute.");
+  if (window.matchMedia("(max-width: 760px)").matches) {
+    posterEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   try {
     const resp = await fetch("/api/posters", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ vibe: vibe.value.trim() }),
     });
-    const body = await resp.json();
-    if (!resp.ok) {
-      throw new Error(body.error || `The server answered ${resp.status}.`);
-    }
+    const body = await readBody(resp);
     await showPoster(body);
     setStatus("");
   } catch (err) {
-    setStatus(err.message, "error");
+    setStatus(`Generate failed. ${failText(err)}`, "error");
   } finally {
     setBusy(false);
     button.textContent = "Generate";
@@ -40,10 +40,39 @@ function setStatus(text, kind = "") {
   else delete status.dataset.kind;
 }
 
+// readBody returns the JSON body of resp, or throws an Error with the
+// server's message. A body that is not JSON (a proxy page) gives a plain
+// message, not a parse error.
+async function readBody(resp) {
+  let body = null;
+  try {
+    body = await resp.json();
+  } catch {
+    body = null;
+  }
+  if (!resp.ok || !body) {
+    throw new Error((body && body.error) || `The server answered ${resp.status}.`);
+  }
+  return body;
+}
+
+// failText turns an Error into text for the status box.
+function failText(err) {
+  if (err instanceof TypeError) {
+    return "The app server did not answer. Check that it is still running.";
+  }
+  return err.message;
+}
+
+// lockControls disables every control in the rail.
+function lockControls(locked) {
+  for (const b of document.querySelectorAll(".rail button")) b.disabled = locked;
+}
+
 // setBusy spins the Platinum Disc and disables every control while the
 // server works, so only one request runs at a time.
 function setBusy(busy, text) {
-  for (const b of document.querySelectorAll(".rail button")) b.disabled = busy;
+  lockControls(busy);
   if (busy) {
     posterEl.dataset.busy = "";
     setStatus(text, "busy");

@@ -15,7 +15,7 @@ const Poster = (() => {
   const INNER = W - 2 * MARGIN;
 
   const INK = "#ece6da"; // bone
-  const RUST = "#c4502f";
+  const RUST = "#d8643f"; // lighter than the UI rust, for contrast on the scrim
   const GROUND = "#0b0d10";
 
   const DISC = { cx: W / 2, cy: 1840, r: 740, label: 0.36, hole: 20 };
@@ -149,7 +149,7 @@ const Poster = (() => {
       text(FONTS.num(t.size), t.size, t.num, t.x, t.y);
       ctx.fillStyle = INK;
       text(FONTS.track(t.titleSize), t.titleSize, t.title, t.titleX, t.y + (t.size - t.titleSize) / 2);
-      ctx.globalAlpha = 0.72;
+      ctx.globalAlpha = 0.8;
       text(FONTS.length(t.size), t.size, t.length, t.x + t.width, t.y, "right");
       ctx.globalAlpha = 1;
     }
@@ -332,6 +332,19 @@ const Poster = (() => {
     ctx.beginPath();
     ctx.arc(0, 0, lr, 0, Math.PI * 2);
     ctx.stroke();
+
+    // The same print grain as the photo, so the disc is not spotless.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.clip();
+    const pattern = ctx.createPattern(grain(), "repeat");
+    pattern.setTransform(new DOMMatrix().scale(3));
+    ctx.globalCompositeOperation = "overlay";
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = pattern;
+    ctx.fillRect(-r, -r, 2 * r, 2 * r);
+    ctx.restore();
 
     // Spindle hole: cut through, so the photo shows.
     ctx.globalCompositeOperation = "destination-out";

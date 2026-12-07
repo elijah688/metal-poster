@@ -1,0 +1,223 @@
+---
+name: Metal Poster
+description: A platinum-award Poster for a nu metal Band that does not exist, set in real type over Gemini's pictures.
+colors:
+  steel-ground: "#0b0d10"
+  rail-steel: "#111418"
+  hairline: "#2a2f36"
+  hairline-strong: "#444b54"
+  bone: "#ece6da"
+  bone-dim: "#a9a49a"
+  bone-faint: "#8a857c"
+  rust: "#c4502f"
+  rust-deep: "#9c3b20"
+  rust-poster: "#d8643f"
+  on-rust: "#fff8ee"
+  on-rust-muted: "#e3c9bd"
+  rust-hover: "#d65c39"
+  error-ground: "#2a1410"
+  error-line: "#7a3020"
+  photo-tint: "#8c97a3"
+typography:
+  band:
+    fontFamily: "Big Shoulders Display, Arial Narrow, sans-serif"
+    fontSize: "560 Poster units max (fit to width; two lines at 520 max)"
+    fontWeight: 900
+    lineHeight: 0.86
+    letterSpacing: "0em"
+  album:
+    fontFamily: "Big Shoulders Display, Arial Narrow, sans-serif"
+    fontSize: "150 Poster units max (fit to width)"
+    fontWeight: 800
+    lineHeight: 1
+  track:
+    fontFamily: "Archivo Narrow, Arial Narrow, sans-serif"
+    fontSize: "60 Poster units"
+    fontWeight: 500
+    lineHeight: 1
+    fontFeature: "tnum"
+  wordmark:
+    fontFamily: "Big Shoulders Display, Arial Narrow, sans-serif"
+    fontSize: "2rem"
+    fontWeight: 900
+    lineHeight: 0.9
+  generate:
+    fontFamily: "Big Shoulders Display, Arial Narrow, sans-serif"
+    fontSize: "1.6rem"
+    fontWeight: 900
+    letterSpacing: "0.02em"
+  button:
+    fontFamily: "Archivo Narrow, Arial Narrow, system-ui, sans-serif"
+    fontSize: "0.95rem"
+    fontWeight: 700
+    letterSpacing: "0.05em"
+  status:
+    fontFamily: "Archivo Narrow, Arial Narrow, system-ui, sans-serif"
+    fontSize: "0.98rem"
+    fontWeight: 400
+  spend:
+    fontFamily: "Archivo Narrow, Arial Narrow, system-ui, sans-serif"
+    fontSize: "0.9rem"
+    fontWeight: 400
+    fontFeature: "tnum"
+  body:
+    fontFamily: "Archivo Narrow, Arial Narrow, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: 1.4
+  label:
+    fontFamily: "Archivo Narrow, Arial Narrow, system-ui, sans-serif"
+    fontSize: "0.82rem"
+    fontWeight: 700
+    letterSpacing: "0.06em"
+rounded:
+  control: "2px"
+  disc: "50%"
+spacing:
+  rail-gap: "1.75rem"
+  rail-pad: "1.75rem 1.5rem"
+  control-gap: "0.5rem"
+  poster-margin: "150 Poster units"
+components:
+  button-primary:
+    backgroundColor: "{colors.rust}"
+    textColor: "{colors.on-rust}"
+    typography: "{typography.generate}"
+    rounded: "{rounded.control}"
+    padding: "0.55rem 0.9rem 0.6rem"
+  button-primary-hover:
+    backgroundColor: "{colors.rust-hover}"
+  button-primary-disabled:
+    backgroundColor: "{colors.rust-deep}"
+  button-secondary:
+    backgroundColor: "transparent"
+    textColor: "{colors.bone}"
+    typography: "{typography.button}"
+    rounded: "{rounded.control}"
+    padding: "0.7rem 0.9rem"
+  button-secondary-hover:
+    backgroundColor: "#1b1f24"
+  input:
+    backgroundColor: "{colors.steel-ground}"
+    textColor: "{colors.bone}"
+    rounded: "{rounded.control}"
+    padding: "0.7rem 0.75rem"
+  status-error:
+    backgroundColor: "{colors.error-ground}"
+    textColor: "#f3d6cb"
+    rounded: "{rounded.control}"
+    padding: "0.7rem 0.8rem"
+---
+
+# Design System: Metal Poster
+
+## Overview
+
+**Creative North Star: "The Label Rep's Wall Award"**
+
+A 90s nu metal record-company award crossed with a grunge-era music-magazine spread. The Poster is the product: a crushed, cold mono Band Photo, a heavy compressed Band name across the top, a real-looking Platinum Disc dead centre with the Album Cover as its label, and the Tracklist set like the back of a sleeve. The app around it is a quiet steel rail that stays out of the Poster's way.
+
+Grit comes from the subject's own print world: a photo overlaid on itself and desaturated like a cheap print, one fixed grain tile, and a vignette. It never comes from distressed fonts or fake scratches. All words are real type (ADR-0001), sharp at any size, and only Gemini's words appear on the Poster.
+
+The page and the 2400 × 3600 PNG share one layout and one set of drawing functions (`internal/web/static/poster.js`), in Poster units. What you see is what you download.
+
+**Key Characteristics:**
+- Dark, cold, steel-blue ground; bone type; one rust accent.
+- Compressed display face, huge, fitted to the Poster width.
+- An app-drawn Platinum Disc whose grooves show the gaps between songs.
+- Hard-edged, flat controls with hairline borders.
+- The disc spins while Gemini works.
+
+## Colors
+
+Restrained: tinted near-black neutrals, bone type, and one rust accent that does real jobs.
+
+### Primary
+- **Rust** (#c4502f): the Generate button. Nothing else in the UI.
+- **Rust Poster** (#d8643f): the track numbers on the Poster. It is lighter than the UI rust so that it reads on the dark scrim.
+- **Rust Deep** (#9c3b20): Generate while busy.
+
+### Neutral
+- **Steel Ground** (#0b0d10): page and Poster ground; the colour of the scrims.
+- **Rail Steel** (#111418): the controls rail.
+- **Hairline** (#2a2f36) and **Hairline Strong** (#444b54): borders of the rail, inputs and buttons.
+- **Bone** (#ece6da): all Poster words and the main UI text.
+- **Bone Dim** (#a9a49a) and **Bone Faint** (#8a857c): labels, hints, placeholders, progress text.
+- **Photo Tint** (#8c97a3): multiplied over the desaturated Band Photo to make it cold.
+- **Error Ground** (#2a1410) with **Error Line** (#7a3020): the error box.
+
+### Named Rules
+**The One Rust Rule.** Rust marks the primary action and the track numbers. It is never a glow, a gradient or a decoration.
+
+**The Gemini Paints No Words Rule.** The Poster carries only the Band name, the Album title and the Tracklist that Gemini wrote, plus track numbers. No app copy, no "certified" inscriptions.
+
+## Typography
+
+**Display Font:** Big Shoulders Display (self-hosted variable WOFF2, OFL)
+**Body Font:** Archivo Narrow (self-hosted variable WOFF2, OFL)
+
+**Character:** an industrial, compressed poster face for names, against a narrow, sturdy grotesque that reads like sleeve credits.
+
+### Hierarchy
+- **Band** (900, fitted up to 560 units, leading 0.86, uppercase): the first thing you see. A long name breaks onto two lines when that sets it at least 15% larger.
+- **Album** (800, fitted up to 150 units, uppercase): sits above a bone hairline over the Tracklist.
+- **Track** (500, 60 units; numbers 700 in rust; lengths 400 at 80% opacity, tabular): two columns, about 94 units per row. A long title shrinks on its own; it never squeezes.
+- **Wordmark** (900, 2rem, uppercase): the app name in the rail; the page's h1. The Band name is the h2 and the Album title the h3.
+- **Label** (700, 0.82rem, 0.06em tracking, uppercase): field labels and the rail heading.
+- **Body** (400, 17px, 1.4): status and hints.
+
+### Named Rules
+**The Fit Not Squeeze Rule.** Text that is too long gets a smaller font size, measured once and shared by the page and the canvas. Never use canvas `maxWidth`, which squeezes glyphs and breaks parity.
+
+## Layout
+
+Desktop: a 19rem rail on the left (sticky, full height) and a stage that centres the Poster at the largest 2:3 size that fits the viewport height. Below 760px the rail stacks on top and the Poster goes full width.
+
+The Poster is a 2400 × 3600 unit canvas. CSS uses `--u: calc(100cqw / 2400)` on the Poster container, so every position is `calc(N * var(--u))` with the same N the canvas uses. Margins are 150 units; the Band name starts at 140; the disc centre is at (1200, 1840) with radius 740; the Album title is at 2660, the rule at 2830 and the Tracklist from 2880.
+
+Rail rhythm: 1.75rem between groups, 0.5rem inside a group. The status line sits under Download PNG, so a message never pushes the buttons down. The spend readout (#9) sits at the foot of the rail.
+
+## Elevation & Depth
+
+Flat UI. Depth lives only in the Poster: the disc has a soft radial shadow painted under it, scrims fall off from the top and bottom, and a vignette darkens the corners. The Poster itself floats on the stage with one ambient shadow.
+
+### Shadow Vocabulary
+- **Poster lift** (`box-shadow: 0 1.5rem 4rem rgba(0,0,0,0.55)` plus a 1px hairline outline): the Poster on the stage only. The outline keeps a dark Poster from melting into the stage.
+- **Disc shadow** (radial gradient, black 75% to 0, offset 50 units down): painted on the art canvas, so it does not turn when the disc spins.
+
+## Shapes
+
+Hard edges. Controls use a 2px radius, which reads as square. The only round things are the Platinum Disc, its label and its spindle hole, which cuts through to the photo.
+
+## Components
+
+### Buttons
+- **Shape:** near-square (2px).
+- **Primary (Generate):** rust fill, display face 900 at 1.6rem, uppercase. Hover lightens to #d65c39. Busy reads "Generating…" on Rust Deep.
+- **Secondary (New words, New cover, New photo, Download PNG):** transparent with a hairline-strong border, label face uppercase. Hover shows a bone border and a #1b1f24 fill. Active nudges down 1px.
+- **Disabled:** every rail button disables while a request or a PNG render runs (`lockControls`).
+
+### Inputs / Fields
+- **Style:** steel ground, hairline-strong border, 2px radius, rust caret.
+- **Focus:** the border turns bone. The focus ring elsewhere is a 2px bone outline at 2px offset.
+
+### Status
+- **Progress:** bone text. The spinning disc is the only motion; there is no second spinner.
+- **Error:** a tinted rust box (error ground, error line) with light text. Errors name the action that failed, the problem and the recovery ("New cover failed. ... The Poster is unchanged.").
+
+### Platinum Disc (signature)
+Drawn by `Poster.drawDisc`: a conic platinum sheen, fine concentric grooves, darker gap rings placed by each song's share of the running time, a bright rim, the photo's grain at low strength so the metal looks printed, the Album Cover clipped to a label of 36% radius, and a spindle hole. It spins at 1.6s per turn while Gemini works; with reduced motion it pulses instead.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** change the Poster only in `poster.js`, in Poster units, so the page and the PNG stay the same.
+- **Do** load every face with `Poster.fontsReady()` before you measure or draw text on a canvas.
+- **Do** keep scrims strong enough that bone type reads on a bright, busy Band Photo.
+- **Do** keep the rail quiet: one rust button, hairline controls.
+
+### Don't:
+- **Don't** add words to the Poster that Gemini did not write.
+- **Don't** use CSS `filter` on the Poster images; the canvas export cannot match it everywhere. Use canvas blend modes.
+- **Don't** load fonts from the network; the app must work offline in fake mode.
+- **Don't** add glows, gradients on text, or rounded cards.

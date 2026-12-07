@@ -45,6 +45,7 @@
   --ink-3: #8a857c;
   --rust: #c4502f;
   --rust-deep: #9c3b20;
+  --rust-poster: #d8643f;
   --error-bg: #2a1410;
   --error-line: #7a3020;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -95,6 +96,7 @@ body { margin: 0; }
 
 .wordmark {
   margin: 0;
+  color: var(--ink);
   font-family: var(--display);
   font-weight: 900;
   font-size: 2rem;
@@ -225,17 +227,7 @@ button.primary:disabled {
 
 .status:empty { display: none; }
 
-.status[data-kind="busy"]::before {
-  content: "";
-  display: inline-block;
-  width: 0.55em;
-  height: 0.55em;
-  margin-right: 0.55em;
-  border-radius: 50%;
-  background: var(--rust);
-  vertical-align: 0.08em;
-  animation: blink 1.1s var(--ease) infinite;
-}
+.status[data-kind="busy"] { color: var(--ink); }
 
 .status[data-kind="error"] {
   padding: 0.7rem 0.8rem;
@@ -243,11 +235,6 @@ button.primary:disabled {
   background: var(--error-bg);
   border: 1px solid var(--error-line);
   border-radius: 2px;
-}
-
-@keyframes blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.25; }
 }
 
 /* Reserved for today's spend (#9). Sits at the foot of the rail. */
@@ -276,6 +263,7 @@ button.primary:disabled {
   overflow: hidden;
   background: var(--ground);
   box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.55);
+  outline: 1px solid var(--line);
 }
 
 .poster-art {
@@ -313,7 +301,6 @@ button.primary:disabled {
 
 @media (prefers-reduced-motion: reduce) {
   .poster[data-busy] .poster-disc { animation: pulse 1.6s ease-in-out infinite; }
-  .status[data-kind="busy"]::before { animation: none; }
 }
 
 @keyframes pulse {
@@ -362,7 +349,7 @@ button.primary:disabled {
 .poster-tracks .num {
   font-family: var(--ui);
   font-weight: 700;
-  color: var(--rust);
+  color: var(--rust-poster);
 }
 
 .poster-tracks .title {
@@ -373,7 +360,7 @@ button.primary:disabled {
 .poster-tracks .len {
   font-family: var(--ui);
   font-weight: 400;
-  opacity: 0.72;
+  opacity: 0.8;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

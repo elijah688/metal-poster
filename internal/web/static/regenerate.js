@@ -30,18 +30,17 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ part, vibe: vibe.value.trim() }),
       });
-      const body = await resp.json();
-      if (!resp.ok) {
-        throw new Error(body.error || `The server answered ${resp.status}.`);
-      }
+      const body = await readBody(resp);
       await showPoster(body);
       setStatus("");
     } catch (err) {
-      setStatus(err.message, "error");
+      setStatus(`${NAMES[part]} failed. ${failText(err)} The Poster is unchanged.`, "error");
     } finally {
       setBusy(false);
     }
   }
+
+  const NAMES = { words: "New words", cover: "New cover", photo: "New photo" };
 
   const LABELS = {
     words: "Gemini is writing new words.",

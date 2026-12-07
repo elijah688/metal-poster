@@ -11,15 +11,13 @@
 <body>
   <div class="app">
     <aside class="rail">
-      <p class="wordmark">Metal Poster</p>
+      <h1 class="wordmark">Metal Poster</h1>
 
       <form id="controls">
         <label for="vibe">Vibe <span class="hint">optional</span></label>
         <input id="vibe" name="vibe" type="text" maxlength="120" autocomplete="off" placeholder="Leave blank and Gemini picks">
         <button id="generate" class="primary" type="submit">Generate</button>
       </form>
-
-      <p id="status" class="status" role="status" aria-live="polite"></p>
 
       <section id="regenerate" class="parts" hidden aria-labelledby="parts-title">
         <p id="parts-title" class="rail-heading">Make one part again</p>
@@ -32,6 +30,8 @@
 
       <button id="download" class="download" type="button" hidden>Download PNG</button>
 
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
       <p id="spend" class="spend" hidden></p>
     </aside>
 
@@ -39,10 +39,10 @@
       <article id="poster" class="poster" data-state="empty" aria-label="Poster">
         <canvas id="poster-art" class="poster-art" aria-hidden="true"></canvas>
         <canvas id="poster-disc" class="poster-disc" role="img" aria-label="Platinum Disc"></canvas>
-        <h1 id="band" class="poster-band"></h1>
-        <h2 id="album" class="poster-album"></h2>
+        <h2 id="band" class="poster-band"></h2>
+        <h3 id="album" class="poster-album"></h3>
         <div id="rule" class="poster-rule" hidden></div>
-        <ol id="tracklist" class="poster-tracks"></ol>
+        <ol id="tracklist" class="poster-tracks" aria-label="Tracklist"></ol>
         <p class="poster-empty">Type a Vibe, or leave it blank, and press Generate.</p>
       </article>
     </main>

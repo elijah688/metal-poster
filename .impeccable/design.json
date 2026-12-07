@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T21:00:00Z",
+  "title": "Design System: Metal Poster",
+  "extensions": {
+    "colorMeta": {
+      "steel-ground": { "role": "neutral", "displayName": "Steel Ground", "tonalRamp": ["#050607", "#0b0d10", "#15181d", "#22262c", "#3a4048", "#5a616b", "#8a919a", "#c9ced4"] },
+      "rail-steel": { "role": "neutral", "displayName": "Rail Steel", "tonalRamp": ["#08090b", "#111418", "#1b1f24", "#2a2f36", "#444b54", "#6b737d", "#a2a9b1", "#dde1e5"] },
+      "bone": { "role": "neutral", "displayName": "Bone", "tonalRamp": ["#2b2925", "#4a4740", "#6b675e", "#8a857c", "#a9a49a", "#c9c3b8", "#ece6da", "#f7f4ee"] },
+      "rust-poster": { "role": "primary", "displayName": "Rust Poster" },
+      "rust": { "role": "primary", "displayName": "Rust", "tonalRamp": ["#2a1410", "#4e2116", "#7a3020", "#9c3b20", "#c4502f", "#d65c39", "#e58f72", "#f3d6cb"] },
+      "photo-tint": { "role": "neutral", "displayName": "Cold Print Tint" }
+    },
+    "typographyMeta": {
+      "band": { "displayName": "Band", "purpose": "The Band name on the Poster, fitted to the width." },
+      "album": { "displayName": "Album", "purpose": "The Album title above the Tracklist." },
+      "track": { "displayName": "Track", "purpose": "Tracklist rows: rust number, title, length." },
+      "wordmark": { "displayName": "Wordmark", "purpose": "App name in the rail; Generate button." },
+      "label": { "displayName": "Label", "purpose": "Field labels and rail headings, uppercase." },
+      "body": { "displayName": "Body", "purpose": "Status, hints, inputs." }
+    },
+    "shadows": [
+      { "name": "poster-lift", "value": "0 1.5rem 4rem rgba(0,0,0,0.55)", "purpose": "The Poster on the stage." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Control state transitions, 160ms." },
+      { "name": "disc-spin", "value": "rotate 1turn, 1.6s linear infinite", "purpose": "Platinum Disc while Gemini works; pulse with reduced motion." }
+    ],
+    "breakpoints": [
+      { "name": "stack", "value": "760px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Generate. The one rust element in the rail.",
+      "html": "<button class=\"ds-btn-primary\">Generate</button>",
+      "css": ".ds-btn-primary { font-family: 'Big Shoulders Display', 'Arial Narrow', sans-serif; font-weight: 900; font-size: 1.6rem; text-transform: uppercase; letter-spacing: 0.02em; padding: 0.55rem 0.9rem 0.6rem; background: #c4502f; color: #fff8ee; border: 1px solid #c4502f; border-radius: 2px; cursor: pointer; transition: background-color 160ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-primary:hover { background: #d65c39; border-color: #d65c39; } .ds-btn-primary:focus-visible { outline: 2px solid #ece6da; outline-offset: 2px; } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "New words, New cover, New photo, Download PNG.",
+      "html": "<button class=\"ds-btn\">New cover</button>",
+      "css": ".ds-btn { font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.05em; text-transform: uppercase; color: #ece6da; background: transparent; border: 1px solid #444b54; border-radius: 2px; padding: 0.7rem 0.9rem; cursor: pointer; transition: background-color 160ms cubic-bezier(0.16,1,0.3,1), border-color 160ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:hover { border-color: #ece6da; background: #1b1f24; } .ds-btn:focus-visible { outline: 2px solid #ece6da; outline-offset: 2px; }"
+    },
+    {
+      "name": "Vibe Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "The optional Vibe field.",
+      "html": "<input class=\"ds-input\" placeholder=\"Leave blank and Gemini picks\">",
+      "css": ".ds-input { font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 1.05rem; color: #ece6da; background: #0b0d10; border: 1px solid #444b54; border-radius: 2px; padding: 0.7rem 0.75rem; caret-color: #c4502f; } .ds-input::placeholder { color: #8a857c; } .ds-input:hover { border-color: #5d656f; } .ds-input:focus-visible { outline: none; border-color: #ece6da; }"
+    },
+    {
+      "name": "Error Status",
+      "kind": "custom",
+      "refersTo": "status-error",
+      "description": "A failed request: names the problem and the recovery.",
+      "html": "<p class=\"ds-error\">Gemini could not be reached. Try again.</p>",
+      "css": ".ds-error { font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; margin: 0; padding: 0.7rem 0.8rem; color: #f3d6cb; background: #2a1410; border: 1px solid #7a3020; border-radius: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Label Rep's Wall Award",
+    "overview": "A 90s nu metal record-company award crossed with a grunge-era music-magazine spread. The Poster is the product; the app around it is a quiet steel rail. Grit comes from the subject's own print world, never from distressed fonts. All words are real type, and the page and the PNG share one layout in Poster units.",
+    "keyCharacteristics": [
+      "Dark, cold, steel-blue ground; bone type; one rust accent.",
+      "Compressed display face, huge, fitted to the Poster width.",
+      "An app-drawn Platinum Disc whose grooves show the gaps between songs.",
+      "Hard-edged, flat controls with hairline borders.",
+      "The disc spins while Gemini works."
+    ],
+    "rules": [
+      { "name": "The One Rust Rule", "body": "Rust marks the primary action and the track numbers. It is never a glow, a gradient or a decoration.", "section": "colors" },
+      { "name": "The Gemini Paints No Words Rule", "body": "The Poster carries only the Band name, the Album title and the Tracklist that Gemini wrote, plus track numbers.", "section": "colors" },
+      { "name": "The Fit Not Squeeze Rule", "body": "Text that is too long gets a smaller font size, measured once and shared by the page and the canvas.", "section": "typography" }
+    ],
+    "dos": [
+      "Do change the Poster only in poster.js, in Poster units, so the page and the PNG stay the same.",
+      "Do load every face with Poster.fontsReady() before you measure or draw text on a canvas.",
+      "Do keep scrims strong enough that bone type reads on a bright, busy Band Photo.",
+      "Do keep the rail quiet: one rust button, hairline controls."
+    ],
+    "donts": [
+      "Don't add words to the Poster that Gemini did not write.",
+      "Don't use CSS filter on the Poster images; the canvas export cannot match it everywhere. Use canvas blend modes.",
+      "Don't load fonts from the network; the app must work offline in fake mode.",
+      "Don't add glows, gradients on text, or rounded cards."
+    ]
+  }
+}
